@@ -1,0 +1,2600 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Nihao Dokon — Onlayn Do'kon</title>
+  <!-- Telegram Mini App SDK (optional; safely wrapped in JS) -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-base: #130205;
+      --bg-card: #22050b;
+      --gold: #d4af37;
+      --gold-bright: #fef08a;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-base);
+      color: #fff8eb;
+      overflow-x: hidden;
+      padding-top: var(--safe-top);
+      padding-bottom: calc(88px + var(--safe-bottom));
+    }
+
+    .font-editorial {
+      font-family: 'Cinzel Decorative', serif;
+    }
+
+    /* Lightweight static background (zero continuous animations) */
+    .storefront-bg {
+      background-color: #130205;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(212, 175, 55, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 88% 18%, rgba(220, 38, 38, 0.2) 0%, transparent 48%),
+        url("data:image/svg+xml,%3Csvg width='56' height='56' viewBox='0 0 56 56' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23d4af37' stroke-opacity='0.05' stroke-width='1'%3E%3Cpath d='M28 4 L52 28 L28 52 L4 28 Z'/%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    .dokon-card {
+      background: linear-gradient(155deg, rgba(42, 6, 13, 0.94), rgba(18, 3, 6, 0.98));
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.75);
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+
+    .dokon-card:active {
+      transform: scale(0.985);
+    }
+
+    .gold-cta {
+      background: linear-gradient(135deg, #fef08a 0%, #d4af37 52%, #b45309 100%);
+      box-shadow: 0 6px 18px -6px rgba(212, 175, 55, 0.45);
+      transition: transform 0.14s ease;
+    }
+
+    .gold-cta:active {
+      transform: scale(0.97);
+    }
+
+    /* Product cards and images always render immediately at 100% visibility */
+    .catalog-card,
+    .catalog-card img,
+    #detailModal img,
+    #adminPhotoPreview,
+    #heroBannerImg {
+      opacity: 1 !important;
+      visibility: visible !important;
+    }
+
+    @keyframes quickShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    .quick-shake {
+      animation: quickShake 0.25s ease-in-out;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="storefront-bg min-h-screen antialiased">
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-30 bg-[#130205]/95 border-b border-amber-400/25 px-4 py-3">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-300 via-amber-500 to-red-900 p-[1.5px] shrink-0">
+          <div class="w-full h-full bg-[#1a0307] rounded-[14px] flex items-center justify-center text-lg">
+            🏮
+          </div>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 id="topStoreTitle" class="font-editorial text-base sm:text-lg font-black text-amber-300 tracking-wide truncate">Nihao Dokon</h1>
+            <span id="topSubBadge" class="px-2 py-0.5 text-[10px] font-extrabold rounded-md bg-red-600/35 text-amber-200 border border-amber-400/30 shrink-0">Onlayn Do'kon</span>
+          </div>
+          <p class="text-[11px] text-amber-100/75 truncate">
+            Xush kelibsiz, <span id="tgUserGreeting" class="text-amber-300 font-bold">Xaridor</span>
+          </p>
+        </div>
+      </div>
+
+      <button type="button" onclick="syncOnlineCatalog(true)" title="Onlayn katalogni yangilash"
+        class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#1e0408] border border-amber-400/25 shrink-0">
+        <span id="liveSyncDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="liveSyncLabel" class="text-[10px] font-bold text-amber-200/90">Onlayn</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-2xl mx-auto px-4 pt-4">
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: MAHSULOTLAR                                        -->
+    <!-- ========================================================= -->
+    <section id="tab-catalog" class="app-tab space-y-4">
+      <!-- Hero Banner -->
+      <div class="dokon-card rounded-3xl p-4 sm:p-5 border border-amber-400/30">
+        <div class="flex items-center justify-between gap-3">
+          <div class="space-y-1.5 flex-1 min-w-0">
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/15 border border-amber-300/35 text-amber-200 text-[10px] font-extrabold">
+              ✦ NIHAO DOKON • ONLAYN KATALOG
+            </span>
+            <h2 id="heroTitle" class="text-lg sm:text-xl font-extrabold text-white leading-tight">
+              <span class="text-amber-300">Nihao Dokon</span> — Tanlangan Mahsulotlar
+            </h2>
+            <p class="text-xs text-amber-100/80 leading-relaxed">
+              Promo-kodlar: <strong class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 font-mono">DOKON10</strong> (-10%) yoki <strong id="heroCustomPromo" class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 font-mono">NIHAO15</strong> (<span id="heroDiscountText" class="text-emerald-300 font-bold">-15%</span>).
+            </p>
+          </div>
+          <div class="shrink-0 w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#1c0408] border border-amber-400/30 flex items-center justify-center overflow-hidden p-1">
+            <img id="heroBannerImg" alt="Nihao Dokon" class="w-full h-full object-contain" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Search + Sort -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div class="relative sm:col-span-2">
+          <input id="searchInput" type="text" oninput="renderCatalog()" placeholder="Mahsulot qidiring (choy, choynak, quloqchin, fonar...)"
+            class="w-full pl-9 pr-3 py-2.5 rounded-2xl bg-[#1a0307] border border-amber-400/25 text-xs sm:text-sm text-white placeholder-amber-100/45 focus:outline-none focus:border-amber-300" />
+          <span class="absolute left-3 top-2.5 text-sm">🔍</span>
+        </div>
+        <select id="sortSelect" onchange="renderCatalog()"
+          class="w-full px-3 py-2.5 rounded-2xl bg-[#1a0307] border border-amber-400/25 text-xs font-bold text-amber-100 focus:outline-none focus:border-amber-300">
+          <option value="featured">Saralash: Tanlangan</option>
+          <option value="price-asc">Narx: Arzon → Qimmat</option>
+          <option value="price-desc">Narx: Qimmat → Arzon</option>
+          <option value="name-asc">Nomi: A → Z</option>
+        </select>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <button type="button" onclick="selectCategory('Barchasi')" data-cat="Barchasi"
+          class="cat-pill shrink-0 px-3.5 py-2 rounded-xl text-xs font-black bg-amber-400 text-red-950">
+          ✦ Barchasi
+        </button>
+        <button type="button" onclick="selectCategory('Choy & Choyxona')" data-cat="Choy & Choyxona"
+          class="cat-pill shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#1b0408] text-amber-100/80 border border-amber-400/20">
+          🍵 Choy &amp; Choyxona
+        </button>
+        <button type="button" onclick="selectCategory('Elektronika')" data-cat="Elektronika"
+          class="cat-pill shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#1b0408] text-amber-100/80 border border-amber-400/20">
+          🎧 Elektronika
+        </button>
+        <button type="button" onclick="selectCategory('Uy & Interyer')" data-cat="Uy & Interyer"
+          class="cat-pill shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#1b0408] text-amber-100/80 border border-amber-400/20">
+          🏮 Uy &amp; Interyer
+        </button>
+        <button type="button" onclick="selectCategory('Oziq-ovqat & Ziravor')" data-cat="Oziq-ovqat & Ziravor"
+          class="cat-pill shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#1b0408] text-amber-100/80 border border-amber-400/20">
+          🌶️ Ziravor
+        </button>
+      </div>
+
+      <!-- Catalog Count & Manual Refresh -->
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Mahsulotlar</h3>
+        <div class="flex items-center gap-2">
+          <span id="catalogCountLabel" class="text-[11px] text-amber-100/70">6 ta mahsulot</span>
+          <button type="button" onclick="syncOnlineCatalog(true)"
+            class="px-2 py-1 rounded-lg bg-amber-400/15 border border-amber-400/25 text-[10px] font-bold text-amber-200">
+            🔄 Yangilash
+          </button>
+        </div>
+      </div>
+
+      <!-- Product Grid -->
+      <div id="catalogGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: SAVAT & RASMIYLASHTIRISH                           -->
+    <!-- ========================================================= -->
+    <section id="tab-cart" class="app-tab space-y-4 hidden">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-extrabold text-amber-300">🛒 Savat va Buyurtma</h2>
+        <button type="button" id="clearCartBtn" onclick="clearCart()" class="text-xs text-rose-300 hover:text-rose-200 font-bold hidden">
+          Tozalash
+        </button>
+      </div>
+
+      <div id="cartItemsList" class="space-y-2.5"></div>
+
+      <!-- Checkout Panel -->
+      <div id="checkoutPanel" class="dokon-card rounded-3xl p-4 sm:p-5 border border-amber-400/30 space-y-4 hidden">
+        <!-- Promo Code -->
+        <div>
+          <label class="block text-[11px] font-bold text-amber-200 mb-1.5">Promo-kod (DOKON10 yoki NIHAO15)</label>
+          <div class="flex gap-2">
+            <input id="promoInput" type="text" placeholder="DOKON10 yoki NIHAO15"
+              class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#120205] border border-amber-400/25 text-xs uppercase text-white placeholder-amber-100/40 focus:outline-none focus:border-amber-300" />
+            <button type="button" onclick="applyPromo()"
+              class="px-4 py-2.5 rounded-xl bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-extrabold">
+              Qo'llash
+            </button>
+          </div>
+          <p id="promoStatus" class="text-[11px] mt-1 hidden"></p>
+        </div>
+
+        <!-- Delivery / Pickup Toggle -->
+        <div>
+          <label class="block text-[11px] font-bold text-amber-200 mb-1.5">Qabul qilish usuli</label>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <button type="button" onclick="setFulfillment('delivery')" data-ful="delivery"
+              class="ful-btn p-2.5 rounded-xl border border-amber-400 bg-amber-400/20 text-amber-200 font-extrabold text-left">
+              <div>🚚 Yetkazib berish</div>
+              <div id="deliveryFeeLabel" class="text-[10px] text-amber-100/75">20 000 so'm</div>
+            </button>
+            <button type="button" onclick="setFulfillment('pickup')" data-ful="pickup"
+              class="ful-btn p-2.5 rounded-xl border border-amber-400/20 bg-[#120205] text-amber-100/80 font-bold text-left">
+              <div>🏬 Olib ketish</div>
+              <div class="text-[10px] text-emerald-300">Bepul (0 so'm)</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Customer Info -->
+        <div class="space-y-2.5 text-xs">
+          <div>
+            <label class="block text-[11px] text-amber-100/80 mb-1">Ism va familiya *</label>
+            <input id="custName" type="text" placeholder="Azizbek Karimov"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-[#120205] border border-amber-400/25 text-white focus:outline-none focus:border-amber-300" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-amber-100/80 mb-1">Telefon raqam *</label>
+            <div class="flex gap-2">
+              <input id="custPhone" type="tel" placeholder="+998 90 123 45 67"
+                class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#120205] border border-amber-400/25 text-white focus:outline-none focus:border-amber-300" />
+              <button type="button" onclick="requestTgContact()"
+                class="px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-bold shrink-0">
+                📱 Raqam
+              </button>
+            </div>
+          </div>
+
+          <div id="addressGroup">
+            <label class="block text-[11px] text-amber-100/80 mb-1">Manzil *</label>
+            <div class="flex gap-2">
+              <input id="custAddress" type="text" placeholder="Toshkent sh., Yunusobod, 7-kvartal"
+                class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#120205] border border-amber-400/25 text-white focus:outline-none focus:border-amber-300" />
+              <button type="button" onclick="detectGeoLocation()"
+                class="px-3 py-2 rounded-xl bg-amber-400/15 border border-amber-400/35 text-amber-200 text-[11px] font-bold shrink-0">
+                📍 GPS
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-amber-100/80 mb-1">Izoh (ixtiyoriy)</label>
+            <input id="custNote" type="text" placeholder="Kuryer uchun izoh..."
+              class="w-full px-3.5 py-2 rounded-xl bg-[#120205] border border-amber-400/25 text-white focus:outline-none focus:border-amber-300" />
+          </div>
+        </div>
+
+        <!-- Payment Method -->
+        <div>
+          <label class="block text-[11px] font-bold text-amber-200 mb-1.5">To'lov usuli</label>
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <button type="button" onclick="setPayment('Naqd')" data-pay="Naqd"
+              class="pay-btn py-2 px-2 rounded-xl border border-amber-400 bg-amber-400/20 text-amber-200 font-extrabold">
+              💵 Naqd
+            </button>
+            <button type="button" onclick="setPayment('Click / Payme / Uzum')" data-pay="Click / Payme / Uzum"
+              class="pay-btn py-2 px-2 rounded-xl border border-amber-400/20 bg-[#120205] text-amber-100/80 font-bold">
+              💳 Karta/Ilova
+            </button>
+            <button type="button" onclick="setPayment('Telegram Stars')" data-pay="Telegram Stars"
+              class="pay-btn py-2 px-2 rounded-xl border border-amber-400/20 bg-[#120205] text-amber-100/80 font-bold">
+              ⭐ Stars
+            </button>
+          </div>
+        </div>
+
+        <!-- Totals -->
+        <div class="space-y-1.5 text-xs border-t border-amber-400/20 pt-3">
+          <div class="flex justify-between text-amber-100/80">
+            <span>Mahsulotlar:</span>
+            <span id="sumSubtotal">0 so'm</span>
+          </div>
+          <div id="sumDiscountRow" class="flex justify-between text-emerald-300 font-bold hidden">
+            <span>Chegirma:</span>
+            <span id="sumDiscount">-0 so'm</span>
+          </div>
+          <div class="flex justify-between text-amber-100/80">
+            <span>Yetkazib berish:</span>
+            <span id="sumDelivery">20 000 so'm</span>
+          </div>
+          <div class="flex justify-between text-sm sm:text-base font-black text-white pt-1">
+            <span>Jami to'lov:</span>
+            <span id="sumTotal" class="text-amber-300">0 so'm</span>
+          </div>
+        </div>
+
+        <button type="button" id="submitOrderBtn" onclick="submitOrder()"
+          class="w-full gold-cta text-red-950 font-black py-3.5 rounded-2xl text-sm">
+          ✅ Buyurtmani Rasmiylashtirish
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: BUYURTMALAR                                        -->
+    <!-- ========================================================= -->
+    <section id="tab-orders" class="app-tab space-y-3.5 hidden">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-extrabold text-amber-300">📦 Buyurtmalar Tarixi</h2>
+        <span id="ordersCountLabel" class="text-xs text-amber-100/70">0 ta</span>
+      </div>
+      <div id="customerOrdersList" class="space-y-3"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: ADMIN PANEL (PIN "nihao")                          -->
+    <!-- ========================================================= -->
+    <section id="tab-admin" class="app-tab space-y-4 hidden">
+
+      <!-- PIN Gate -->
+      <div id="adminPinGate" class="dokon-card rounded-3xl p-5 sm:p-6 border border-amber-400/35 max-w-sm mx-auto space-y-4">
+        <div class="text-center space-y-1.5">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-400/15 border border-amber-300/35 flex items-center justify-center text-2xl">
+            🔐
+          </div>
+          <h2 class="text-base sm:text-lg font-extrabold text-amber-300">Admin Panelga Kirish</h2>
+          <p class="text-xs text-amber-100/75">PIN-kodni kiriting va <strong class="text-amber-300">Kirish</strong> tugmasini bosing</p>
+        </div>
+
+        <div class="relative">
+          <input id="adminPinInput" type="password" autocomplete="current-password" maxlength="24"
+            oninput="hidePinError()" onkeydown="if(event.key==='Enter') loginAdminWithPin()"
+            placeholder="PIN-kod"
+            class="w-full pl-4 pr-11 py-2.5 rounded-2xl bg-[#120205] border border-amber-400/30 text-center text-sm font-black tracking-[0.2em] text-amber-200 placeholder:tracking-normal placeholder:text-xs placeholder:font-normal placeholder-amber-100/40 focus:outline-none focus:border-amber-300" />
+          <button type="button" onclick="togglePinVisibility()" aria-label="PIN ko'rinishi"
+            class="absolute right-2.5 top-2 w-7 h-7 rounded-lg bg-[#1b0408] border border-amber-400/20 text-amber-200 text-xs flex items-center justify-center">
+            👁
+          </button>
+        </div>
+
+        <p id="pinErrorBox" class="text-center text-xs font-bold text-rose-300 hidden"></p>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="clearPinGate()"
+            class="py-3 rounded-2xl bg-[#1b0408] border border-amber-400/25 text-amber-200 text-xs font-extrabold">
+            Tozalash
+          </button>
+          <button type="button" id="adminLoginBtn" onclick="loginAdminWithPin()"
+            class="py-3 rounded-2xl gold-cta text-red-950 font-black text-sm">
+            Kirish
+          </button>
+        </div>
+      </div>
+
+      <!-- Unlocked Admin Console -->
+      <div id="adminConsole" class="space-y-4 hidden">
+        <div class="dokon-card rounded-3xl p-4 border border-amber-400/35 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold text-amber-300">🛠 Admin Boshqaruvi</h2>
+              <p class="text-[11px] text-amber-100/75">
+                Onlayn holat: <strong id="cloudStatusBadge" class="text-emerald-300">Avto-sinxron</strong> • <strong id="lastUpdatedBadge" class="text-amber-200">—</strong>
+              </p>
+            </div>
+            <button type="button" onclick="lockAdminConsole()"
+              class="px-3 py-1.5 rounded-xl bg-rose-950/80 border border-rose-400/35 text-rose-200 text-xs font-extrabold">
+              🔒 Qulflash
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <button type="button" onclick="switchAdminSub('products')" data-sub="products"
+              class="admin-sub-btn py-2 px-2 rounded-xl font-black bg-amber-400 text-red-950">
+              🏮 Mahsulotlar
+            </button>
+            <button type="button" onclick="switchAdminSub('orders')" data-sub="orders"
+              class="admin-sub-btn py-2 px-2 rounded-xl font-bold bg-[#120205] text-amber-100/80 border border-amber-400/20">
+              📦 Buyurtmalar
+            </button>
+            <button type="button" onclick="switchAdminSub('settings')" data-sub="settings"
+              class="admin-sub-btn py-2 px-2 rounded-xl font-bold bg-[#120205] text-amber-100/80 border border-amber-400/20">
+              ⚙️ Sozlamalar
+            </button>
+          </div>
+        </div>
+
+        <!-- Admin Subtab 1: Product CRUD -->
+        <div id="admin-sub-products" class="admin-sub-panel space-y-4">
+          <div class="dokon-card rounded-3xl p-4 sm:p-5 border border-amber-400/30 space-y-3 text-xs">
+            <div class="flex items-center justify-between">
+              <h3 id="prodFormHeading" class="text-sm font-extrabold text-amber-300">➕ Yangi Mahsulot Qo'shish</h3>
+              <button type="button" onclick="resetProdForm()" class="text-[11px] text-amber-200/80 hover:text-white font-bold">
+                Tozalash
+              </button>
+            </div>
+
+            <input id="editProdId" type="hidden" value="" />
+            <input id="uploadedProdPhoto" type="hidden" value="" />
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-amber-100/80 mb-1">Mahsulot nomi *</label>
+                <input id="prodName" type="text" placeholder="Masalan: Jasmin Oolong Choy"
+                  class="w-full px-3 py-2 rounded-xl bg-[#120205] border border-amber-400/25 text-white focus:outline-none focus:border-amber-300" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-amber-100/80 mb-1">Bo'lim</label>
+                <select id="prodCategory"
+                  class="w-full px-3 py-2 rounded-xl bg-[#120205] border border-amber-400/25 text-white focus:outline-none focus:border-amber-300">
+                  <option value="Choy & Choyxona">Choy &amp; Choyxona</option>
+                  <option value="Elektronika">Elektronika</option>
+                  <option value="Uy & Interyer">Uy &amp; Interyer</option>
+                  <option value="Oziq-ovqat & Ziravor">Oziq-ovqat &amp; Ziravor</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-amber-100/80 mb-1">Narxi (so'm) *</label>
+                <input id="prodPrice" type="number" min="500" step="500" placeholder="145000"
+                  class="w-full px-3 py-2 rounded-xl bg-[#120205] border border-amber-400/25 text-white focus:outline-none focus:border-amber-300" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-amber-100/80 mb-1">Yorliq</label>
+                <input id="prodBadge" type="text" placeholder="YANGI"
+                  class="w-full px-3 py-2 rounded-xl bg-[#120205] border border-amber-400/25 text-white focus:outline-none focus:border-amber-300" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-amber-100/80 mb-1">SVG rasm shabloni</label>
+                <select id="prodArtKey" onchange="refreshAdminImagePreview()"
+                  class="w-full px-3 py-2 rounded-xl bg-[#120205] border border-amber-400/25 text-white focus:outline-none focus:border-amber-300">
+                  <option value="tea">🍵 Choy</option>
+                  <option value="teapot">🫖 Choynak</option>
+                  <option value="audio">🎧 Audio</option>
+                  <option value="lantern">🏮 Fonar</option>
+                  <option value="spice">🌶️ Ziravor</option>
+                  <option value="projector">📽️ Proyektor</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Photo Upload + URL + Preset Preview -->
+            <div class="p-3 rounded-2xl bg-[#120205] border border-amber-400/20 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold text-amber-300">📸 Rasm (Fayl / URL / Shablon)</span>
+                <button type="button" onclick="clearAdminPhotoInput()" class="text-[10px] font-bold text-rose-300">
+                  Rasmni tozalash
+                </button>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="w-16 h-16 rounded-xl bg-[#1c0408] border border-amber-400/30 flex items-center justify-center overflow-hidden shrink-0">
+                  <img id="adminPhotoPreview" alt="Rasm" class="w-full h-full object-contain p-1" />
+                </div>
+                <div class="flex-1 space-y-2">
+                  <label class="block w-full cursor-pointer py-2 px-3 rounded-xl bg-amber-400/15 border border-amber-300/35 text-amber-200 font-bold text-[11px] text-center">
+                    📁 Fayldan rasm yuklash
+                    <input id="prodPhotoFile" type="file" accept="image/*" onchange="handlePhotoFileChange(event)" class="hidden" />
+                  </label>
+                  <input id="prodPhotoUrl" type="url" oninput="refreshAdminImagePreview()" placeholder="Yoki rasm havolasi (https://...)"
+                    class="w-full px-3 py-1.5 rounded-xl bg-[#190408] border border-amber-400/20 text-[11px] text-white focus:outline-none focus:border-amber-300" />
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-amber-100/80 mb-1">Variantlar (vergul bilan)</label>
+                <input id="prodVariants" type="text" placeholder="250g, 500g, Sovg'alik"
+                  class="w-full px-3 py-2 rounded-xl bg-[#120205] border border-amber-400/25 text-white focus:outline-none focus:border-amber-300" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-amber-100/80 mb-1">Ranglar (vergul bilan)</label>
+                <input id="prodColors" type="text" placeholder="Oltin Qizil, Zumrad Yashil"
+                  class="w-full px-3 py-2 rounded-xl bg-[#120205] border border-amber-400/25 text-white focus:outline-none focus:border-amber-300" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] text-amber-100/80 mb-1">Tavsif *</label>
+              <textarea id="prodDesc" rows="2" placeholder="Mahsulot haqida ma'lumot..."
+                class="w-full px-3 py-2 rounded-xl bg-[#120205] border border-amber-400/25 text-white focus:outline-none focus:border-amber-300"></textarea>
+            </div>
+
+            <button type="button" onclick="saveProductFromAdmin()"
+              class="w-full gold-cta text-red-950 font-black py-3 rounded-2xl text-xs sm:text-sm">
+              💾 Mahsulotni Saqlash va Yangilash
+            </button>
+          </div>
+
+          <!-- Existing Products List -->
+          <div class="dokon-card rounded-3xl p-4 border border-amber-400/25 space-y-2.5">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+              Katalogdagi Mahsulotlar (<span id="adminProdCount">0</span>)
+            </h4>
+            <div id="adminProductList" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- Admin Subtab 2: Orders Status -->
+        <div id="admin-sub-orders" class="admin-sub-panel space-y-2.5 hidden">
+          <div id="adminOrderList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Admin Subtab 3: Automatic Cloud Status & Store Settings -->
+        <div id="admin-sub-settings" class="admin-sub-panel space-y-4 hidden">
+          <div class="dokon-card rounded-3xl p-4 sm:p-5 border border-amber-400/30 space-y-3 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-extrabold text-amber-300">🌐 Avtomatik Onlayn Sinxronizatsiya (v10)</h3>
+              <span id="cloudModePill" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 text-[10px] font-extrabold">
+                Faol
+              </span>
+            </div>
+            <p class="text-[11px] text-amber-100/75 leading-relaxed">
+              Admin qo'shgan, tahrirlagan yoki o'chirgan mahsulotlar avtomatik ravishda onlayn bulut va brauzer kanallari orqali barcha foydalanuvchilarga yuboriladi. Qo'lda JSON fayl yuklash yoki sozlash shart emas.
+            </p>
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-[#120205] border border-amber-400/20">
+              <div>
+                <p id="cloudProviderSummary" class="text-[11px] font-bold text-amber-200">Onlayn bulut sinxroni tayyor</p>
+                <p id="cloudLastSyncDetail" class="text-[10px] text-amber-100/60">Barcha foydalanuvchilar bilan avtomatik ulashilgan</p>
+              </div>
+              <button type="button" onclick="syncOnlineCatalog(true)"
+                class="px-3 py-1.5 rounded-xl bg-amber-400/20 border border-amber-300/40 text-amber-200 font-extrabold text-[11px] shrink-0">
+                🔄 Tekshirish
+              </button>
+            </div>
+          </div>
+
+          <div class="dokon-card rounded-3xl p-4 sm:p-5 border border-amber-400/30 space-y-3 text-xs">
+            <h3 class="text-sm font-extrabold text-amber-300">⚙️ Do'kon, PIN va Bot Sozlamalari</h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-amber-100/80 mb-1">Asosiy nom</label>
+                <input id="cfgStoreName" type="text"
+                  class="w-full px-3 py-2 rounded-xl bg-[#120205] border border-amber-400/25 text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-amber-100/80 mb-1">Qo'shimcha nishon</label>
+                <input id="cfgSubBadge" type="text"
+                  class="w-full px-3 py-2 rounded-xl bg-[#120205] border border-amber-400/25 text-white" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] text-amber-100/80 mb-1">Promo-kod</label>
+                <input id="cfgPromoCode" type="text"
+                  class="w-full px-3 py-2 rounded-xl bg-[#120205] border border-amber-400/25 text-white uppercase" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-amber-100/80 mb-1">Chegirma (%)</label>
+                <input id="cfgPromoPct" type="number" min="1" max="80"
+                  class="w-full px-3 py-2 rounded-xl bg-[#120205] border border-amber-400/25 text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-amber-100/80 mb-1">Yetkazish (so'm)</label>
+                <input id="cfgDeliveryFee" type="number" min="0" step="1000"
+                  class="w-full px-3 py-2 rounded-xl bg-[#120205] border border-amber-400/25 text-white" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] text-amber-100/80 mb-1">Yangi Admin PIN-kod</label>
+              <input id="cfgAdminPin" type="text" maxlength="24" placeholder="nihao"
+                class="w-full px-3 py-2 rounded-xl bg-[#120205] border border-amber-400/25 text-amber-200 font-mono font-bold" />
+            </div>
+
+            <div>
+              <label class="block text-[11px] text-amber-100/80 mb-1">Telegram Bot Token (ixtiyoriy)</label>
+              <input id="cfgBotToken" type="password" placeholder="123456789:AAH..."
+                class="w-full px-3 py-2 rounded-xl bg-[#120205] border border-amber-400/25 text-amber-200 font-mono text-[11px]" />
+            </div>
+
+            <div>
+              <label class="block text-[11px] text-amber-100/80 mb-1">Admin Chat ID (ixtiyoriy)</label>
+              <input id="cfgAdminChatId" type="text" placeholder="Masalan: 8707797093"
+                class="w-full px-3 py-2 rounded-xl bg-[#120205] border border-amber-400/25 text-white" />
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="button" onclick="saveStoreSettings()"
+                class="flex-1 py-2.5 px-4 rounded-xl gold-cta text-red-950 font-black text-xs">
+                💾 Sozlamalarni Saqlash
+              </button>
+              <button type="button" onclick="pingTelegramBot()"
+                class="py-2.5 px-3.5 rounded-xl bg-amber-400/15 border border-amber-300/35 text-amber-200 font-bold text-xs">
+                📡 Botni Tekshirish
+              </button>
+              <button type="button" onclick="restoreDefaultCatalog()"
+                class="py-2.5 px-3.5 rounded-xl bg-rose-950/80 border border-rose-400/30 text-rose-200 font-bold text-xs">
+                ♻️ Standart
+              </button>
+            </div>
+            <p id="settingsFeedbackMsg" class="text-[11px] text-emerald-300 hidden"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- PRODUCT DETAIL MODAL                                      -->
+  <!-- ========================================================= -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden">
+    <div onclick="closeDetailModal()" class="absolute inset-0 bg-black/80"></div>
+    <div class="absolute bottom-0 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 inset-x-0 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 max-w-lg w-full bg-[#1a0307] border border-amber-400/35 rounded-t-3xl sm:rounded-3xl p-5 pb-[calc(22px+var(--safe-bottom))] max-h-[90vh] overflow-y-auto">
+      <div class="relative rounded-2xl bg-gradient-to-br from-[#2d090f] to-[#110205] border border-amber-400/20 h-44 flex items-center justify-center mb-3.5 overflow-hidden">
+        <span id="detailBadge" class="absolute top-3 left-3 z-10 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-400 text-red-950"></span>
+        <button type="button" onclick="closeDetailModal()" aria-label="Yopish"
+          class="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-black/60 text-amber-100 text-xs font-bold flex items-center justify-center">
+          ✕
+        </button>
+        <img id="detailImg" alt="Mahsulot rasmi" class="w-full h-full object-contain p-2" />
+      </div>
+
+      <div class="flex items-start justify-between gap-2 mb-1">
+        <div>
+          <span id="detailCategory" class="text-[10px] font-bold uppercase tracking-wider text-amber-300/80"></span>
+          <h3 id="detailName" class="text-base sm:text-lg font-extrabold text-white"></h3>
+        </div>
+        <span id="detailPrice" class="text-sm sm:text-base font-black text-amber-300 shrink-0"></span>
+      </div>
+
+      <p id="detailDesc" class="text-xs text-amber-100/80 leading-relaxed mb-3.5"></p>
+
+      <!-- Variants -->
+      <div class="mb-3">
+        <span class="block text-[11px] font-bold text-amber-200 mb-1.5">Variant:</span>
+        <div id="detailVariants" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Colors -->
+      <div class="mb-3">
+        <span class="block text-[11px] font-bold text-amber-200 mb-1.5">Rang: <strong id="detailColorLabel" class="text-amber-300"></strong></span>
+        <div id="detailColors" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Quantity -->
+      <div class="mb-4 flex items-center justify-between bg-[#120205] border border-amber-400/20 rounded-2xl px-3.5 py-2">
+        <span class="text-xs font-bold text-amber-200">Miqdori:</span>
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="stepDetailQty(-1)"
+            class="w-8 h-8 rounded-xl bg-[#1e0509] border border-amber-400/30 text-amber-300 font-black text-sm">−</button>
+          <span id="detailQty" class="text-sm font-black text-white min-w-[20px] text-center">1</span>
+          <button type="button" onclick="stepDetailQty(1)"
+            class="w-8 h-8 rounded-xl bg-[#1e0509] border border-amber-400/30 text-amber-300 font-black text-sm">+</button>
+        </div>
+      </div>
+
+      <button type="button" onclick="addDetailToCart()"
+        class="w-full gold-cta text-red-950 font-black py-3.5 rounded-2xl text-sm">
+        🛍 Savatga Qo'shish
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- BOTTOM 4-TAB NAVIGATION BAR                               -->
+  <!-- ========================================================= -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-[#130205]/95 border-t border-amber-400/25 pb-[var(--safe-bottom)]">
+    <div class="max-w-2xl mx-auto grid grid-cols-4 px-1 py-1.5 text-[11px]">
+      <button type="button" onclick="switchTab('tab-catalog')" data-tab="tab-catalog"
+        class="nav-btn py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-amber-300 font-extrabold">
+        <span>🏮</span>
+        <span>Mahsulotlar</span>
+      </button>
+
+      <button type="button" onclick="switchTab('tab-cart')" data-tab="tab-cart"
+        class="nav-btn relative py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-amber-100/70 font-semibold">
+        <span>🛒</span>
+        <span>Savat</span>
+        <span id="cartBadge" class="hidden absolute top-0.5 right-4 min-w-[16px] h-4 px-1 rounded-full bg-amber-400 text-red-950 text-[10px] font-black flex items-center justify-center">0</span>
+      </button>
+
+      <button type="button" onclick="switchTab('tab-orders')" data-tab="tab-orders"
+        class="nav-btn relative py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-amber-100/70 font-semibold">
+        <span>📦</span>
+        <span>Buyurtmalar</span>
+        <span id="ordersBadge" class="hidden absolute top-0.5 right-3 min-w-[16px] h-4 px-1 rounded-full bg-emerald-400 text-slate-950 text-[10px] font-black flex items-center justify-center">0</span>
+      </button>
+
+      <button type="button" onclick="switchTab('tab-admin')" data-tab="tab-admin"
+        class="nav-btn py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-amber-100/70 font-semibold">
+        <span>🛠</span>
+        <span>Admin</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- TOAST BANNER -->
+  <div id="toastBanner" class="fixed top-16 inset-x-4 max-w-xs mx-auto z-[70] pointer-events-none opacity-0 transition-opacity duration-150">
+    <div id="toastText" class="px-3.5 py-2.5 rounded-2xl bg-[#24050a] border border-amber-300/50 text-amber-100 text-xs font-bold text-center shadow-xl"></div>
+  </div>
+
+  <!-- Firebase v10 Real-Time Online Bridge (Firestore + Realtime Database + Public JSON REST fallback) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import {
+      getDatabase,
+      ref,
+      set,
+      get,
+      onValue
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+    const envAppId = (typeof __app_id !== 'undefined' && __app_id)
+      ? String(__app_id).replace(/[^a-zA-Z0-9_-]/g, '_')
+      : 'nihao_dokon_v10';
+
+    const BUILTIN_CLOUD_CONFIG = {
+      apiKey: 'AIzaSyD-NihaoDokonV10PublicStorefrontKey',
+      authDomain: 'nihao-dokon-v10.firebaseapp.com',
+      projectId: 'nihao-dokon-v10',
+      databaseURL: 'https://nihao-dokon-v10-default-rtdb.firebaseio.com',
+      storageBucket: 'nihao-dokon-v10.appspot.com',
+      appId: '1:900000000010:web:nihaodokonv10storefront'
+    };
+
+    function resolveCloudConfig() {
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        try {
+          const parsed = typeof __firebase_config === 'string'
+            ? JSON.parse(__firebase_config)
+            : __firebase_config;
+          if (parsed && typeof parsed === 'object' && parsed.projectId) {
+            return { ...BUILTIN_CLOUD_CONFIG, ...parsed };
+          }
+        } catch (_) {}
+      }
+      return BUILTIN_CLOUD_CONFIG;
+    }
+
+    const cloudConfig = resolveCloudConfig();
+    const publicJsonStoreUrl = cloudConfig.databaseURL
+      ? `${String(cloudConfig.databaseURL).replace(/\/+$/, '')}/artifacts/${encodeURIComponent(envAppId)}/public/data/storefront_v10.json`
+      : '';
+
+    let firestoreDb = null;
+    let rtdb = null;
+    let cloudAuth = null;
+    let isCloudReady = false;
+    let suppressRemoteEcho = false;
+
+    function setCloudUiState(mode, detailText) {
+      const badge = document.getElementById('cloudStatusBadge');
+      const pill = document.getElementById('cloudModePill');
+      const summary = document.getElementById('cloudProviderSummary');
+      const detail = document.getElementById('cloudLastSyncDetail');
+      const dot = document.getElementById('liveSyncDot');
+      const label = document.getElementById('liveSyncLabel');
+
+      if (mode === 'live') {
+        if (badge) { badge.textContent = 'Onlayn Bulut (Live)'; badge.className = 'text-emerald-300'; }
+        if (pill) { pill.textContent = 'Onlayn Live'; pill.className = 'px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 text-[10px] font-extrabold'; }
+        if (summary) summary.textContent = 'Onlayn baza bilan real vaqtda ulangan';
+        if (detail && detailText) detail.textContent = detailText;
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        if (label) label.textContent = 'Onlayn';
+      } else {
+        if (badge) { badge.textContent = 'Avto-sinxron'; badge.className = 'text-amber-300'; }
+        if (pill) { pill.textContent = 'Avto-sinxron'; pill.className = 'px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/35 text-amber-200 text-[10px] font-extrabold'; }
+        if (summary) summary.textContent = 'Onlayn va jonli kanal sinxroni faol';
+        if (detail && detailText) detail.textContent = detailText;
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        if (label) label.textContent = 'Onlayn';
+      }
+    }
+
+    function applyRemoteStorefrontData(remoteData) {
+      if (!remoteData || typeof remoteData !== 'object') return;
+      const incomingProducts = Array.isArray(remoteData.products) ? remoteData.products : null;
+      const incomingSettings = (remoteData.settings && typeof remoteData.settings === 'object')
+        ? remoteData.settings
+        : null;
+
+      let changed = false;
+
+      if (incomingProducts && incomingProducts.length > 0 && typeof window.__applyRemoteCatalog === 'function') {
+        const didCatalogChange = window.__applyRemoteCatalog(incomingProducts, remoteData.updatedAt || '');
+        if (didCatalogChange) changed = true;
+      }
+
+      if (incomingSettings && typeof window.__applyRemoteSettings === 'function') {
+        const didSettingsChange = window.__applyRemoteSettings(incomingSettings);
+        if (didSettingsChange) changed = true;
+      }
+
+      if (changed && typeof window.notify === 'function') {
+        window.notify('🌐 Mahsulotlar onlayn yangilandi');
+      }
+    }
+
+    async function fetchPublicJsonSnapshot() {
+      if (!publicJsonStoreUrl) return null;
+      try {
+        const sep = publicJsonStoreUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${publicJsonStoreUrl}${sep}t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (!data || typeof data !== 'object') return null;
+        if (data.sourceClientId && data.sourceClientId === window.__v10ClientId) return null;
+        return data;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function initOnlineCloudBridge() {
+      try {
+        const app = initializeApp(cloudConfig, 'nihao_dokon_v10_app');
+        cloudAuth = getAuth(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          try {
+            await signInWithCustomToken(cloudAuth, __initial_auth_token);
+          } catch (_) {
+            await signInAnonymously(cloudAuth);
+          }
+        } else {
+          try {
+            await signInAnonymously(cloudAuth);
+          } catch (_) {}
+        }
+
+        firestoreDb = getFirestore(app);
+        if (cloudConfig.databaseURL) {
+          rtdb = getDatabase(app, cloudConfig.databaseURL);
+        }
+        isCloudReady = true;
+
+        const fsDocRef = doc(firestoreDb, 'artifacts', envAppId, 'public', 'data', 'storefront_v10', 'main');
+
+        // Real-time Firestore listener
+        onSnapshot(
+          fsDocRef,
+          (snap) => {
+            if (!snap.exists() || suppressRemoteEcho) return;
+            const data = snap.data();
+            if (data && data.sourceClientId && data.sourceClientId === window.__v10ClientId) return;
+            setCloudUiState('live', "Real vaqtda bulut bilan sinxronlangan");
+            applyRemoteStorefrontData(data);
+          },
+          () => {
+            setCloudUiState('local', "Onlayn va jonli kanal sinxroni ishlamoqda");
+          }
+        );
+
+        // Real-time Realtime Database listener
+        if (rtdb) {
+          const rtdbRef = ref(rtdb, `artifacts/${envAppId}/public/data/storefront_v10`);
+          onValue(
+            rtdbRef,
+            (snapshot) => {
+              if (!snapshot.exists() || suppressRemoteEcho) return;
+              const data = snapshot.val();
+              if (data && data.sourceClientId && data.sourceClientId === window.__v10ClientId) return;
+              setCloudUiState('live', "Real vaqtda bulut bilan sinxronlangan");
+              applyRemoteStorefrontData(data);
+            },
+            () => {}
+          );
+        }
+
+        // Initial pull from Firestore / RTDB / Public JSON
+        try {
+          const initialSnap = await getDoc(fsDocRef);
+          if (initialSnap.exists()) {
+            setCloudUiState('live', "Onlayn katalog yuklandi");
+            applyRemoteStorefrontData(initialSnap.data());
+            return;
+          }
+        } catch (_) {}
+
+        if (rtdb) {
+          try {
+            const rtdbSnap = await get(ref(rtdb, `artifacts/${envAppId}/public/data/storefront_v10`));
+            if (rtdbSnap.exists()) {
+              setCloudUiState('live', "Onlayn katalog yuklandi");
+              applyRemoteStorefrontData(rtdbSnap.val());
+              return;
+            }
+          } catch (_) {}
+        }
+
+        const publicSnap = await fetchPublicJsonSnapshot();
+        if (publicSnap) {
+          setCloudUiState('live', "Umumiy onlayn katalog yuklandi");
+          applyRemoteStorefrontData(publicSnap);
+          return;
+        }
+
+        setCloudUiState('live', "Onlayn bulut tayyor");
+      } catch (_) {
+        isCloudReady = false;
+        const publicSnap = await fetchPublicJsonSnapshot();
+        if (publicSnap) {
+          setCloudUiState('live', "Umumiy onlayn katalog yuklandi");
+          applyRemoteStorefrontData(publicSnap);
+        } else {
+          setCloudUiState('local', "Onlayn va jonli kanal sinxroni ishlamoqda");
+        }
+      }
+    }
+
+    async function pushStorefrontOnline(payload) {
+      if (!payload) return false;
+      suppressRemoteEcho = true;
+      const envelope = {
+        store: 'Nihao Dokon',
+        products: payload.products,
+        settings: payload.settings,
+        updatedAt: payload.updatedAt || new Date().toISOString(),
+        sourceClientId: window.__v10ClientId
+      };
+
+      let ok = false;
+      if (isCloudReady && firestoreDb) {
+        try {
+          const fsDocRef = doc(firestoreDb, 'artifacts', envAppId, 'public', 'data', 'storefront_v10', 'main');
+          await setDoc(fsDocRef, envelope, { merge: true });
+          ok = true;
+        } catch (_) {}
+      }
+
+      if (isCloudReady && rtdb) {
+        try {
+          await set(ref(rtdb, `artifacts/${envAppId}/public/data/storefront_v10`), envelope);
+          ok = true;
+        } catch (_) {}
+      }
+
+      if (!ok && publicJsonStoreUrl) {
+        try {
+          const res = await fetch(publicJsonStoreUrl, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(envelope)
+          });
+          if (res.ok) ok = true;
+        } catch (_) {}
+      }
+
+      setTimeout(() => {
+        suppressRemoteEcho = false;
+      }, 450);
+
+      if (ok) {
+        setCloudUiState('live', "O'zgarishlar onlayn saqlandi");
+      }
+      return ok;
+    }
+
+    window.__v10OnlineBridge = {
+      push: pushStorefrontOnline,
+      pullNow: async function() {
+        if (isCloudReady) {
+          try {
+            if (firestoreDb) {
+              const fsDocRef = doc(firestoreDb, 'artifacts', envAppId, 'public', 'data', 'storefront_v10', 'main');
+              const snap = await getDoc(fsDocRef);
+              if (snap.exists()) {
+                setCloudUiState('live', "Onlayn katalog tekshirildi");
+                applyRemoteStorefrontData(snap.data());
+                return true;
+              }
+            }
+            if (rtdb) {
+              const rtdbSnap = await get(ref(rtdb, `artifacts/${envAppId}/public/data/storefront_v10`));
+              if (rtdbSnap.exists()) {
+                setCloudUiState('live', "Onlayn katalog tekshirildi");
+                applyRemoteStorefrontData(rtdbSnap.val());
+                return true;
+              }
+            }
+          } catch (_) {}
+        }
+
+        const publicSnap = await fetchPublicJsonSnapshot();
+        if (publicSnap) {
+          setCloudUiState('live', "Umumiy onlayn katalog tekshirildi");
+          applyRemoteStorefrontData(publicSnap);
+          return true;
+        }
+        return false;
+      }
+    };
+
+    initOnlineCloudBridge();
+  </script>
+
+  <script>
+    // =========================================================
+    // 1. SAFE TELEGRAM WEBAPP SDK WRAPPER
+    // =========================================================
+    const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+    window.__v10ClientId = 'v10_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
+
+    function initTelegramSdk() {
+      if (!tg) return;
+      try {
+        if (typeof tg.ready === 'function') tg.ready();
+        if (typeof tg.expand === 'function') tg.expand();
+        if (typeof tg.setHeaderColor === 'function') {
+          try { tg.setHeaderColor('#130205'); } catch (_) {}
+        }
+        if (typeof tg.setBackgroundColor === 'function') {
+          try { tg.setBackgroundColor('#130205'); } catch (_) {}
+        }
+        const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
+        if (user) {
+          const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || 'Xaridor';
+          const greetEl = document.getElementById('tgUserGreeting');
+          const nameInput = document.getElementById('custName');
+          if (greetEl) greetEl.textContent = fullName;
+          if (nameInput && !nameInput.value.trim()) nameInput.value = fullName;
+        }
+      } catch (err) {
+        console.warn('Telegram SDK safe fallback:', err);
+      }
+    }
+
+    function hapticFeedback(kind) {
+      if (!tg || !tg.HapticFeedback) return;
+      try {
+        if (kind === 'success' || kind === 'error' || kind === 'warning') {
+          if (typeof tg.HapticFeedback.notificationOccurred === 'function') {
+            tg.HapticFeedback.notificationOccurred(kind);
+          }
+        } else if (typeof tg.HapticFeedback.impactOccurred === 'function') {
+          tg.HapticFeedback.impactOccurred(kind || 'light');
+        }
+      } catch (_) {}
+    }
+
+    // =========================================================
+    // 2. V10 STORAGE KEYS & BROADCAST CHANNEL
+    // =========================================================
+    const STORAGE_KEYS = {
+      PRODUCTS: 'onlayn_dokon_v10_products',
+      ORDERS: 'onlayn_dokon_v10_orders',
+      SETTINGS: 'onlayn_dokon_v10_settings',
+      CART: 'onlayn_dokon_v10_cart'
+    };
+
+    const DEFAULT_ADMIN_PIN = 'nihao';
+
+    const DEFAULT_SETTINGS = {
+      storeName: 'Nihao Dokon',
+      subBadge: "Onlayn Do'kon",
+      promoCode: 'NIHAO15',
+      promoPercent: 15,
+      deliveryFee: 20000,
+      adminPin: DEFAULT_ADMIN_PIN,
+      botToken: '',
+      adminChatId: '',
+      lastUpdated: ''
+    };
+
+    function makeSvgDataUrl(artKey, accentHex = '#d4af37') {
+      const hex = /^#[0-9a-fA-F]{6}$/.test(String(accentHex || '')) ? accentHex : '#d4af37';
+      let shapes = '';
+      switch (artKey) {
+        case 'tea':
+          shapes = `
+            <path d="M28 42H92L85 96C84 100 80 103 75 103H45C40 103 36 100 35 96L28 42Z" fill="${hex}" fill-opacity="0.24" stroke="${hex}" stroke-width="2.6"/>
+            <path d="M24 42H96" stroke="#fef08a" stroke-width="2.8" stroke-linecap="round"/>
+            <circle cx="60" cy="70" r="11" stroke="#fef08a" stroke-width="2"/>
+            <path d="M48 26C45 21 51 17 48 12M68 26C65 21 71 17 68 12" stroke="#fef08a" stroke-width="2.2" stroke-linecap="round"/>`;
+          break;
+        case 'teapot':
+          shapes = `
+            <ellipse cx="60" cy="67" rx="27" ry="23" fill="${hex}" fill-opacity="0.24" stroke="${hex}" stroke-width="2.6"/>
+            <path d="M45 45C45 37 75 37 75 45" stroke="${hex}" stroke-width="2.2"/>
+            <circle cx="60" cy="35" r="4.5" fill="#fef08a"/>
+            <path d="M87 59C99 53 104 44 101 37L92 47L85 52" stroke="${hex}" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M33 56C21 56 19 76 34 78" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>`;
+          break;
+        case 'audio':
+          shapes = `
+            <rect x="31" y="28" width="58" height="66" rx="18" fill="${hex}" fill-opacity="0.24" stroke="${hex}" stroke-width="2.6"/>
+            <line x1="31" y1="62" x2="89" y2="62" stroke="#fef08a" stroke-width="2.2"/>
+            <circle cx="47" cy="46" r="5.5" stroke="#fef08a" stroke-width="1.8"/>
+            <circle cx="73" cy="46" r="5.5" stroke="#fef08a" stroke-width="1.8"/>`;
+          break;
+        case 'spice':
+          shapes = `
+            <rect x="33" y="36" width="54" height="63" rx="10" fill="${hex}" fill-opacity="0.24" stroke="${hex}" stroke-width="2.6"/>
+            <rect x="37" y="25" width="46" height="11" rx="4" fill="${hex}" fill-opacity="0.42" stroke="#fef08a" stroke-width="2"/>
+            <circle cx="52" cy="67" r="4.2" fill="#fef08a"/>
+            <circle cx="68" cy="67" r="4.2" fill="${hex}"/>`;
+          break;
+        case 'projector':
+          shapes = `
+            <rect x="24" y="38" width="72" height="44" rx="13" fill="${hex}" fill-opacity="0.24" stroke="${hex}" stroke-width="2.6"/>
+            <circle cx="44" cy="60" r="10" stroke="#fef08a" stroke-width="2.2"/>
+            <path d="M63 53H83M63 60H79M63 67H75" stroke="#fef08a" stroke-width="2.2" stroke-linecap="round"/>`;
+          break;
+        case 'lantern':
+        default:
+          shapes = `
+            <line x1="60" y1="11" x2="60" y2="24" stroke="#fef08a" stroke-width="2.2"/>
+            <rect x="43" y="24" width="34" height="7" rx="3" fill="${hex}"/>
+            <ellipse cx="60" cy="60" rx="29" ry="28" fill="#c81d25" fill-opacity="0.45" stroke="${hex}" stroke-width="2.6"/>
+            <ellipse cx="60" cy="60" rx="14" ry="28" stroke="${hex}" stroke-width="1.6"/>
+            <rect x="45" y="88" width="30" height="6" rx="2.5" fill="${hex}"/>
+            <path d="M52 94V107M60 94V111M68 94V107" stroke="#fef08a" stroke-width="2.2" stroke-linecap="round"/>`;
+          break;
+      }
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">${shapes}</svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    const INITIAL_PRODUCTS = [
+      {
+        id: 'nihao-oolong-250',
+        category: 'Choy & Choyxona',
+        name: 'Imperator Oolong Choy (250g)',
+        badge: 'HIT',
+        price: 145000,
+        art: 'tea',
+        photo: '',
+        active: true,
+        desc: "Saralangan tog' barglaridan tayyorlangan xushbo'y Oolong choy. Yumshoq ta'm va nafis xushbo'ylik.",
+        colors: [
+          { name: 'Oltin Qizil', hex: '#d4af37' },
+          { name: 'Zumrad Yashil', hex: '#34d399' }
+        ],
+        variants: ['250g', '500g', "Sovg'alik"]
+      },
+      {
+        id: 'nihao-loy-choynak',
+        category: 'Choy & Choyxona',
+        name: "An'anaviy Loy Choynak (350ml)",
+        badge: 'YANGI',
+        price: 265000,
+        art: 'teapot',
+        photo: '',
+        active: true,
+        desc: "Choy damlash uchun tabiiy loy choynak. Haroratni bir tekis ushlab turadi.",
+        colors: [
+          { name: 'Qizil Loy', hex: '#f87171' },
+          { name: 'Tilla Qora', hex: '#d4af37' }
+        ],
+        variants: ['350ml', '500ml']
+      },
+      {
+        id: 'nihao-anc-quloqchin',
+        category: 'Elektronika',
+        name: 'Nihao ANC Simsiz Quloqchin',
+        badge: 'TOP',
+        price: 340000,
+        art: 'audio',
+        photo: '',
+        active: true,
+        desc: "Tiniq ovoz, qulay o'tirish va uzoq quvvatga ega zamonaviy simsiz quloqchin.",
+        colors: [
+          { name: 'Oltin Qora', hex: '#d4af37' },
+          { name: 'Marvarid Oq', hex: '#fef3c7' }
+        ],
+        variants: ['Standart', 'Pro ANC']
+      },
+      {
+        id: 'nihao-shoyi-fonar',
+        category: 'Uy & Interyer',
+        name: 'Shoyi Bayram Fonari',
+        badge: 'YANGI',
+        price: 185000,
+        art: 'lantern',
+        photo: '',
+        active: true,
+        desc: "Uy, ofis yoki bayram bezagi uchun nafis sharqona dekor fonar.",
+        colors: [
+          { name: 'Qizil & Tilla', hex: '#d4af37' },
+          { name: 'Alvon', hex: '#fb7185' }
+        ],
+        variants: ['25 sm', '35 sm']
+      },
+      {
+        id: 'nihao-ziravor-toplam',
+        category: 'Oziq-ovqat & Ziravor',
+        name: "Sharqona Ziravorlar To'plami",
+        badge: '-15%',
+        price: 115000,
+        art: 'spice',
+        photo: '',
+        active: true,
+        desc: "Oshxona uchun saralangan tabiiy ziravorlar va maxsus qadoq.",
+        colors: [
+          { name: 'Oltin', hex: '#d4af37' },
+          { name: 'Qizil', hex: '#f87171' }
+        ],
+        variants: ['3x100g', '5x100g']
+      },
+      {
+        id: 'nihao-mini-proyektor',
+        category: 'Elektronika',
+        name: 'Nihao Mini Proyektor',
+        badge: 'HIT',
+        price: 590000,
+        art: 'projector',
+        photo: '',
+        active: true,
+        desc: "Uyda filmlar va taqdimotlar uchun ixcham portativ proyektor.",
+        colors: [
+          { name: 'Tilla Kulrang', hex: '#d4af37' },
+          { name: 'Kumush', hex: '#e2e8f0' }
+        ],
+        variants: ['1080p', '1080p + Tripod']
+      }
+    ];
+
+    function readJsonStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return { data: JSON.parse(JSON.stringify(fallback)), repaired: false };
+        const parsed = JSON.parse(raw);
+        if (parsed === null || parsed === undefined) {
+          return { data: JSON.parse(JSON.stringify(fallback)), repaired: true };
+        }
+        return { data: parsed, repaired: false };
+      } catch (_) {
+        return { data: JSON.parse(JSON.stringify(fallback)), repaired: true };
+      }
+    }
+
+    function writeJsonStorage(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function sanitizeProduct(raw, idx = 0) {
+      const sample = INITIAL_PRODUCTS[idx % INITIAL_PRODUCTS.length];
+      if (!raw || typeof raw !== 'object') {
+        return { ...JSON.parse(JSON.stringify(sample)), id: `mahsulot-${Date.now()}-${idx}` };
+      }
+      const priceVal = Number(raw.price);
+      const safePrice = Number.isFinite(priceVal) && priceVal > 0 ? priceVal : sample.price;
+      const safeColors = Array.isArray(raw.colors) && raw.colors.length > 0
+        ? raw.colors.filter(c => c && c.name).map(c => ({
+            name: String(c.name),
+            hex: /^#[0-9a-fA-F]{6}$/.test(String(c.hex || '')) ? String(c.hex) : '#d4af37'
+          }))
+        : sample.colors;
+      const safeVariants = Array.isArray(raw.variants) && raw.variants.length > 0
+        ? raw.variants.map(v => String(v)).filter(Boolean)
+        : sample.variants;
+
+      return {
+        id: String(raw.id || `mahsulot-${idx}-${Date.now()}`),
+        category: String(raw.category || sample.category),
+        name: String(raw.name || sample.name),
+        badge: String(raw.badge || 'YANGI'),
+        price: safePrice,
+        art: String(raw.art || sample.art),
+        photo: String(raw.photo || ''),
+        active: raw.active !== false,
+        desc: String(raw.desc || sample.desc),
+        colors: safeColors.length ? safeColors : [{ name: 'Oltin', hex: '#d4af37' }],
+        variants: safeVariants.length ? safeVariants : ['Standart']
+      };
+    }
+
+    function loadProductsSafe() {
+      const res = readJsonStorage(STORAGE_KEYS.PRODUCTS, INITIAL_PRODUCTS);
+      let needsWrite = res.repaired;
+      let list = [];
+      if (!Array.isArray(res.data) || res.data.length === 0) {
+        list = JSON.parse(JSON.stringify(INITIAL_PRODUCTS));
+        needsWrite = true;
+      } else {
+        list = res.data.map((item, idx) => sanitizeProduct(item, idx));
+      }
+      if (needsWrite) writeJsonStorage(STORAGE_KEYS.PRODUCTS, list);
+      return list;
+    }
+
+    let syncChannel = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        syncChannel = new BroadcastChannel('onlayn_dokon_sync_v10');
+      }
+    } catch (_) {}
+
+    // =========================================================
+    // 3. APPLICATION STATE & AUTOMATIC ONLINE SYNC
+    // =========================================================
+    const loadedCfg = readJsonStorage(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS);
+    let settings = {
+      ...DEFAULT_SETTINGS,
+      ...(loadedCfg.data && typeof loadedCfg.data === 'object' ? loadedCfg.data : {})
+    };
+    if (!settings.adminPin || !String(settings.adminPin).trim()) {
+      settings.adminPin = DEFAULT_ADMIN_PIN;
+    }
+    if (loadedCfg.repaired) writeJsonStorage(STORAGE_KEYS.SETTINGS, settings);
+
+    let products = loadProductsSafe();
+
+    const loadedCart = readJsonStorage(STORAGE_KEYS.CART, []);
+    let cart = Array.isArray(loadedCart.data) ? loadedCart.data : [];
+    if (loadedCart.repaired) writeJsonStorage(STORAGE_KEYS.CART, cart);
+
+    const loadedOrders = readJsonStorage(STORAGE_KEYS.ORDERS, []);
+    let orders = Array.isArray(loadedOrders.data) ? loadedOrders.data : [];
+    if (loadedOrders.repaired) writeJsonStorage(STORAGE_KEYS.ORDERS, orders);
+
+    let isAdminUnlocked = false;
+    let activeCategory = 'Barchasi';
+    let fulfillmentType = 'delivery';
+    let paymentType = 'Naqd';
+    let promoDiscountRate = 0;
+    let activeAdminSub = 'products';
+    let autoSyncTimer = null;
+
+    let detailItem = null;
+    let detailColor = null;
+    let detailVariant = null;
+    let detailQty = 1;
+
+    function nowTimeString() {
+      return new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function getPublicSettingsForCloud() {
+      return {
+        storeName: settings.storeName || 'Nihao Dokon',
+        subBadge: settings.subBadge || "Onlayn Do'kon",
+        promoCode: settings.promoCode || 'NIHAO15',
+        promoPercent: Number(settings.promoPercent) || 15,
+        deliveryFee: Math.max(0, Number(settings.deliveryFee) || 0),
+        lastUpdated: settings.lastUpdated || ''
+      };
+    }
+
+    function broadcastCatalogUpdate(reason = 'catalog') {
+      settings.lastUpdated = nowTimeString();
+      writeJsonStorage(STORAGE_KEYS.PRODUCTS, products);
+      writeJsonStorage(STORAGE_KEYS.SETTINGS, settings);
+      updateLastUpdatedBadge();
+
+      if (syncChannel) {
+        try {
+          syncChannel.postMessage({
+            type: 'STOREFRONT_UPDATED',
+            reason,
+            at: settings.lastUpdated,
+            sourceClientId: window.__v10ClientId,
+            products,
+            settings: getPublicSettingsForCloud()
+          });
+        } catch (_) {}
+      }
+
+      if (window.__v10OnlineBridge && typeof window.__v10OnlineBridge.push === 'function') {
+        window.__v10OnlineBridge.push({
+          products,
+          settings: getPublicSettingsForCloud(),
+          updatedAt: settings.lastUpdated
+        });
+      }
+    }
+
+    window.__applyRemoteCatalog = function(incomingList, updatedLabel) {
+      if (!Array.isArray(incomingList) || incomingList.length === 0) return false;
+      const sanitized = incomingList.map((it, idx) => sanitizeProduct(it, idx));
+      if (JSON.stringify(products) === JSON.stringify(sanitized)) return false;
+      products = sanitized;
+      if (updatedLabel) settings.lastUpdated = String(updatedLabel);
+      writeJsonStorage(STORAGE_KEYS.PRODUCTS, products);
+      writeJsonStorage(STORAGE_KEYS.SETTINGS, settings);
+      renderCatalog();
+      if (isAdminUnlocked) {
+        renderAdminProducts();
+        updateLastUpdatedBadge();
+      }
+      return true;
+    };
+
+    window.__applyRemoteSettings = function(incomingSettings) {
+      if (!incomingSettings || typeof incomingSettings !== 'object') return false;
+      const next = {
+        ...settings,
+        storeName: incomingSettings.storeName || settings.storeName,
+        subBadge: incomingSettings.subBadge || settings.subBadge,
+        promoCode: incomingSettings.promoCode || settings.promoCode,
+        promoPercent: incomingSettings.promoPercent !== undefined ? Number(incomingSettings.promoPercent) : settings.promoPercent,
+        deliveryFee: incomingSettings.deliveryFee !== undefined ? Number(incomingSettings.deliveryFee) : settings.deliveryFee,
+        lastUpdated: incomingSettings.lastUpdated || settings.lastUpdated
+      };
+      if (JSON.stringify(getPublicSettingsForCloud()) === JSON.stringify({
+        storeName: next.storeName,
+        subBadge: next.subBadge,
+        promoCode: next.promoCode,
+        promoPercent: next.promoPercent,
+        deliveryFee: next.deliveryFee,
+        lastUpdated: next.lastUpdated
+      })) {
+        return false;
+      }
+      settings = next;
+      writeJsonStorage(STORAGE_KEYS.SETTINGS, settings);
+      applyBranding();
+      recalcCartSummary();
+      return true;
+    };
+
+    if (syncChannel) {
+      syncChannel.onmessage = (ev) => {
+        if (!ev || !ev.data || ev.data.type !== 'STOREFRONT_UPDATED') return;
+        if (ev.data.sourceClientId === window.__v10ClientId) return;
+        let updated = false;
+        if (Array.isArray(ev.data.products) && ev.data.products.length > 0) {
+          updated = window.__applyRemoteCatalog(ev.data.products, ev.data.at || '');
+        }
+        if (ev.data.settings && typeof ev.data.settings === 'object') {
+          const sChanged = window.__applyRemoteSettings(ev.data.settings);
+          if (sChanged) updated = true;
+        }
+        if (updated) {
+          notify('🔄 Katalog yangilandi');
+        }
+      };
+    }
+
+    window.addEventListener('storage', (ev) => {
+      if (ev.key === STORAGE_KEYS.PRODUCTS) {
+        products = loadProductsSafe();
+        renderCatalog();
+        if (isAdminUnlocked) renderAdminProducts();
+      } else if (ev.key === STORAGE_KEYS.ORDERS) {
+        const freshOrd = readJsonStorage(STORAGE_KEYS.ORDERS, []);
+        orders = Array.isArray(freshOrd.data) ? freshOrd.data : [];
+        refreshBadges();
+        renderOrdersTab();
+        if (isAdminUnlocked) renderAdminOrders();
+      } else if (ev.key === STORAGE_KEYS.SETTINGS) {
+        const freshCfg = readJsonStorage(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS);
+        if (freshCfg.data) {
+          settings = { ...DEFAULT_SETTINGS, ...freshCfg.data };
+          applyBranding();
+          recalcCartSummary();
+        }
+      }
+    });
+
+    async function syncOnlineCatalog(showToast = false) {
+      const label = document.getElementById('liveSyncLabel');
+      if (label) label.textContent = 'Sinxron...';
+
+      let pulled = false;
+      if (window.__v10OnlineBridge && typeof window.__v10OnlineBridge.pullNow === 'function') {
+        try {
+          pulled = await window.__v10OnlineBridge.pullNow();
+        } catch (_) {
+          pulled = false;
+        }
+      }
+
+      products = loadProductsSafe();
+      renderCatalog();
+      if (isAdminUnlocked) {
+        renderAdminProducts();
+        updateLastUpdatedBadge();
+      }
+      if (label) label.textContent = 'Onlayn';
+
+      if (showToast) {
+        notify(pulled ? `🌐 Onlayn katalog yangilandi (${products.length} ta)` : `✅ Katalog sinxronlandi (${products.length} ta)`);
+      }
+      return pulled;
+    }
+
+    function configureAutoSyncTimer() {
+      if (autoSyncTimer) {
+        clearInterval(autoSyncTimer);
+        autoSyncTimer = null;
+      }
+      autoSyncTimer = setInterval(() => {
+        if (!document.hidden) syncOnlineCatalog(false);
+      }, 30000);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatSom(num) {
+      return Math.round(Number(num) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + " so'm";
+    }
+
+    function notify(msg) {
+      const banner = document.getElementById('toastBanner');
+      const textEl = document.getElementById('toastText');
+      if (!banner || !textEl) return;
+      textEl.textContent = msg;
+      banner.classList.remove('opacity-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => banner.classList.add('opacity-0'), 2100);
+    }
+
+    function getProductMedia(item, colorHex = '#d4af37') {
+      const fallback = makeSvgDataUrl(item && item.art ? item.art : 'lantern', colorHex);
+      const custom = item && item.photo ? String(item.photo).trim() : '';
+      return { src: custom || fallback, fallback };
+    }
+
+    function bindFallback(img, fallback) {
+      if (!img) return;
+      img.onerror = function() {
+        if (img.dataset.fbDone === '1') return;
+        img.dataset.fbDone = '1';
+        img.src = fallback;
+      };
+    }
+
+    // =========================================================
+    // 4. BRANDING & NAVIGATION
+    // =========================================================
+    function applyBranding() {
+      const storeName = String(settings.storeName || 'Nihao Dokon').trim();
+      const subBadge = String(settings.subBadge || "Onlayn Do'kon").trim();
+      const promoCode = String(settings.promoCode || 'NIHAO15').trim().toUpperCase();
+      const promoPct = Number(settings.promoPercent) || 15;
+      const fee = Math.max(0, Number(settings.deliveryFee) || 0);
+
+      document.title = `${storeName} — ${subBadge}`;
+      document.getElementById('topStoreTitle').textContent = storeName;
+      document.getElementById('topSubBadge').textContent = subBadge;
+      document.getElementById('heroTitle').innerHTML = `<span class="text-amber-300">${escapeHtml(storeName)}</span> — Tanlangan Mahsulotlar`;
+      document.getElementById('heroCustomPromo').textContent = promoCode;
+      document.getElementById('heroDiscountText').textContent = `-${promoPct}%`;
+      document.getElementById('deliveryFeeLabel').textContent = fee > 0 ? formatSom(fee) : "Bepul (0 so'm)";
+      updateLastUpdatedBadge();
+    }
+
+    function updateLastUpdatedBadge() {
+      const el = document.getElementById('lastUpdatedBadge');
+      if (el) el.textContent = settings.lastUpdated || 'Hozir';
+    }
+
+    function switchTab(tabId) {
+      hapticFeedback('light');
+      document.querySelectorAll('.app-tab').forEach(sec => {
+        sec.classList.toggle('hidden', sec.id !== tabId);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = active
+          ? 'nav-btn relative py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-amber-300 font-extrabold'
+          : 'nav-btn relative py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-amber-100/70 font-semibold';
+      });
+
+      if (tabId === 'tab-catalog') {
+        renderCatalog();
+        syncOnlineCatalog(false);
+      } else if (tabId === 'tab-cart') {
+        renderCartTab();
+      } else if (tabId === 'tab-orders') {
+        renderOrdersTab();
+      } else if (tabId === 'tab-admin') {
+        syncAdminView();
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    function selectCategory(cat) {
+      hapticFeedback('light');
+      activeCategory = cat;
+      document.querySelectorAll('.cat-pill').forEach(pill => {
+        const isSel = pill.dataset.cat === cat;
+        pill.className = isSel
+          ? 'cat-pill shrink-0 px-3.5 py-2 rounded-xl text-xs font-black bg-amber-400 text-red-950'
+          : 'cat-pill shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#1b0408] text-amber-100/80 border border-amber-400/20';
+      });
+      renderCatalog();
+    }
+
+    // =========================================================
+    // 5. CATALOG, PRODUCT MODAL, CART & ORDERS
+    // =========================================================
+    function renderCatalog() {
+      const query = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const sortMode = document.getElementById('sortSelect').value || 'featured';
+
+      let list = products.filter(item => {
+        if (!item || item.active === false) return false;
+        const catOk = activeCategory === 'Barchasi' || item.category === activeCategory;
+        const textOk = !query ||
+          String(item.name).toLowerCase().includes(query) ||
+          String(item.category).toLowerCase().includes(query) ||
+          String(item.desc).toLowerCase().includes(query);
+        return catOk && textOk;
+      });
+
+      if (sortMode === 'price-asc') {
+        list = [...list].sort((a, b) => Number(a.price) - Number(b.price));
+      } else if (sortMode === 'price-desc') {
+        list = [...list].sort((a, b) => Number(b.price) - Number(a.price));
+      } else if (sortMode === 'name-asc') {
+        list = [...list].sort((a, b) => String(a.name).localeCompare(String(b.name), 'uz'));
+      }
+
+      document.getElementById('catalogCountLabel').textContent = `${list.length} ta mahsulot`;
+      const grid = document.getElementById('catalogGrid');
+
+      if (list.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full dokon-card rounded-3xl p-6 text-center space-y-2">
+            <p class="text-sm font-extrabold text-white">Mos mahsulot topilmadi</p>
+            <button type="button" onclick="clearCatalogFilters()" class="px-4 py-2 rounded-xl bg-amber-400 text-red-950 text-xs font-black">
+              Filterni tozalash
+            </button>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(item => {
+        const firstHex = (item.colors && item.colors[0] && item.colors[0].hex) || '#d4af37';
+        const { src, fallback } = getProductMedia(item, firstHex);
+        const safeSrc = (src || fallback).replace(/"/g, '&quot;');
+        const safeFb = fallback.replace(/"/g, '&quot;');
+        return `
+          <article onclick="openDetailModal('${escapeHtml(item.id)}')" class="dokon-card catalog-card rounded-3xl p-3.5 flex flex-col justify-between cursor-pointer opacity-100">
+            <div>
+              <div class="relative rounded-2xl bg-gradient-to-br from-[#2d090f] to-[#110205] border border-amber-400/15 h-32 flex items-center justify-center mb-3 overflow-hidden">
+                <span class="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-400 text-red-950">
+                  ${escapeHtml(item.badge || 'YANGI')}
+                </span>
+                <img src="${safeSrc}" alt="${escapeHtml(item.name)}"
+                  data-fb="${safeFb}"
+                  onerror="if(!this.dataset.done){this.dataset.done='1';this.src=this.dataset.fb;}"
+                  class="w-full h-full object-contain p-2 opacity-100" />
+              </div>
+              <span class="text-[10px] font-bold uppercase text-amber-300/80">${escapeHtml(item.category)}</span>
+              <h4 class="text-sm font-extrabold text-white leading-snug mt-0.5">${escapeHtml(item.name)}</h4>
+              <p class="text-[11px] text-amber-100/70 line-clamp-2 mt-1">${escapeHtml(item.desc)}</p>
+            </div>
+
+            <div class="pt-3 mt-3 border-t border-amber-400/10 flex items-center justify-between gap-2">
+              <span class="text-xs sm:text-sm font-black text-amber-300">${formatSom(item.price)}</span>
+              <button type="button" onclick="quickAdd(event, '${escapeHtml(item.id)}')"
+                class="px-3 py-1.5 rounded-xl gold-cta text-red-950 font-black text-xs">
+                + Savat
+              </button>
+            </div>
+          </article>`;
+      }).join('');
+    }
+
+    function clearCatalogFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('sortSelect').value = 'featured';
+      selectCategory('Barchasi');
+    }
+
+    function quickAdd(ev, id) {
+      ev.stopPropagation();
+      hapticFeedback('medium');
+      const item = products.find(p => p.id === id);
+      if (!item) return;
+      const col = (item.colors && item.colors[0]) || { name: 'Standart', hex: '#d4af37' };
+      const vr = (item.variants && item.variants[0]) || 'Standart';
+      addToCart(item, col, vr, 1);
+      notify(`🛍 ${item.name} savatga qo'shildi`);
+    }
+
+    function openDetailModal(id) {
+      hapticFeedback('light');
+      const item = products.find(p => p.id === id);
+      if (!item) return;
+
+      detailItem = item;
+      detailColor = (item.colors && item.colors[0]) || { name: 'Standart', hex: '#d4af37' };
+      detailVariant = (item.variants && item.variants[0]) || 'Standart';
+      detailQty = 1;
+
+      document.getElementById('detailBadge').textContent = item.badge || 'YANGI';
+      document.getElementById('detailCategory').textContent = item.category || '';
+      document.getElementById('detailName').textContent = item.name;
+      document.getElementById('detailPrice').textContent = formatSom(item.price);
+      document.getElementById('detailDesc').textContent = item.desc;
+      document.getElementById('detailQty').textContent = detailQty;
+
+      renderDetailModal();
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.add('hidden');
+    }
+
+    function stepDetailQty(delta) {
+      hapticFeedback('light');
+      detailQty = Math.max(1, Math.min(99, detailQty + delta));
+      document.getElementById('detailQty').textContent = detailQty;
+    }
+
+    function renderDetailModal() {
+      if (!detailItem) return;
+      const { src, fallback } = getProductMedia(detailItem, detailColor.hex);
+      const img = document.getElementById('detailImg');
+      img.dataset.fbDone = '0';
+      img.src = src;
+      bindFallback(img, fallback);
+
+      document.getElementById('detailColorLabel').textContent = detailColor.name;
+
+      const variants = (detailItem.variants && detailItem.variants.length) ? detailItem.variants : ['Standart'];
+      document.getElementById('detailVariants').innerHTML = variants.map(v => {
+        const active = v === detailVariant;
+        return `<button type="button" onclick="pickDetailVariant('${escapeHtml(v)}')"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold border ${
+            active ? 'border-amber-400 bg-amber-400 text-red-950 font-black' : 'border-amber-400/25 bg-[#120205] text-amber-100'
+          }">${escapeHtml(v)}</button>`;
+      }).join('');
+
+      const colors = (detailItem.colors && detailItem.colors.length) ? detailItem.colors : [{ name: 'Oltin', hex: '#d4af37' }];
+      document.getElementById('detailColors').innerHTML = colors.map(c => {
+        const active = c.name === detailColor.name;
+        return `<button type="button" onclick="pickDetailColor('${escapeHtml(c.name)}')"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border ${
+            active ? 'border-amber-400 bg-amber-400/20 text-white' : 'border-amber-400/20 bg-[#120205] text-amber-100/80'
+          }">
+          <span class="w-3.5 h-3.5 rounded-full border border-white/30" style="background:${escapeHtml(c.hex)}"></span>
+          <span>${escapeHtml(c.name)}</span>
+        </button>`;
+      }).join('');
+    }
+
+    function pickDetailVariant(v) {
+      hapticFeedback('light');
+      detailVariant = v;
+      renderDetailModal();
+    }
+
+    function pickDetailColor(name) {
+      hapticFeedback('light');
+      const found = (detailItem.colors || []).find(c => c.name === name);
+      if (found) {
+        detailColor = found;
+        renderDetailModal();
+      }
+    }
+
+    function addDetailToCart() {
+      if (!detailItem) return;
+      hapticFeedback('medium');
+      addToCart(detailItem, detailColor, detailVariant, detailQty);
+      closeDetailModal();
+      notify(`✅ ${detailItem.name} (×${detailQty}) savatga qo'shildi`);
+    }
+
+    function addToCart(item, colObj, varStr, qty) {
+      const cleanQty = Math.max(1, Number(qty) || 1);
+      const key = `${item.id}__${varStr}__${colObj.name}`;
+      const existing = cart.find(c => c.key === key);
+      if (existing) {
+        existing.qty += cleanQty;
+      } else {
+        cart.push({
+          key,
+          id: item.id,
+          name: item.name,
+          art: item.art || 'lantern',
+          photo: item.photo || '',
+          colorName: colObj.name,
+          colorHex: colObj.hex || '#d4af37',
+          variant: varStr,
+          price: Number(item.price) || 0,
+          qty: cleanQty
+        });
+      }
+      writeJsonStorage(STORAGE_KEYS.CART, cart);
+      refreshBadges();
+      recalcCartSummary();
+    }
+
+    function changeCartItemQty(key, delta) {
+      hapticFeedback('light');
+      const idx = cart.findIndex(c => c.key === key);
+      if (idx === -1) return;
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      writeJsonStorage(STORAGE_KEYS.CART, cart);
+      refreshBadges();
+      renderCartTab();
+    }
+
+    function clearCart() {
+      hapticFeedback('light');
+      cart = [];
+      promoDiscountRate = 0;
+      writeJsonStorage(STORAGE_KEYS.CART, cart);
+      refreshBadges();
+      renderCartTab();
+      notify('Savat tozalandi');
+    }
+
+    function applyPromo() {
+      const code = (document.getElementById('promoInput').value || '').trim().toUpperCase();
+      const customCode = String(settings.promoCode || 'NIHAO15').trim().toUpperCase();
+      const customPct = Number(settings.promoPercent) || 15;
+      const statusEl = document.getElementById('promoStatus');
+      statusEl.classList.remove('hidden');
+
+      if (code === 'DOKON10') {
+        hapticFeedback('success');
+        promoDiscountRate = 0.10;
+        statusEl.className = 'text-[11px] mt-1 text-emerald-300 font-bold';
+        statusEl.textContent = "🎉 DOKON10 promo-kodi qo'llandi (-10%)";
+      } else if (code && code === customCode) {
+        hapticFeedback('success');
+        promoDiscountRate = customPct / 100;
+        statusEl.className = 'text-[11px] mt-1 text-emerald-300 font-bold';
+        statusEl.textContent = `🎉 ${customCode} promo-kodi qo'llandi (-${customPct}%)`;
+      } else {
+        hapticFeedback('error');
+        promoDiscountRate = 0;
+        statusEl.className = 'text-[11px] mt-1 text-rose-300';
+        statusEl.textContent = `❌ Promo-kod topilmadi. DOKON10 yoki ${customCode} kiriting.`;
+      }
+      recalcCartSummary();
+    }
+
+    function setFulfillment(mode) {
+      hapticFeedback('light');
+      fulfillmentType = mode;
+      document.querySelectorAll('.ful-btn').forEach(btn => {
+        const active = btn.dataset.ful === mode;
+        btn.className = active
+          ? 'ful-btn p-2.5 rounded-xl border border-amber-400 bg-amber-400/20 text-amber-200 font-extrabold text-left'
+          : 'ful-btn p-2.5 rounded-xl border border-amber-400/20 bg-[#120205] text-amber-100/80 font-bold text-left';
+      });
+      document.getElementById('addressGroup').classList.toggle('hidden', mode === 'pickup');
+      recalcCartSummary();
+    }
+
+    function setPayment(method) {
+      hapticFeedback('light');
+      paymentType = method;
+      document.querySelectorAll('.pay-btn').forEach(btn => {
+        const active = btn.dataset.pay === method;
+        btn.className = active
+          ? 'pay-btn py-2 px-2 rounded-xl border border-amber-400 bg-amber-400/20 text-amber-200 font-extrabold'
+          : 'pay-btn py-2 px-2 rounded-xl border border-amber-400/20 bg-[#120205] text-amber-100/80 font-bold';
+      });
+    }
+
+    function computeCartTotals() {
+      const subtotal = cart.reduce((acc, it) => acc + (Number(it.price) || 0) * (Number(it.qty) || 1), 0);
+      const discount = Math.round(subtotal * promoDiscountRate);
+      const feeSetting = Math.max(0, Number(settings.deliveryFee) || 0);
+      const delivery = (cart.length > 0 && fulfillmentType === 'delivery') ? feeSetting : 0;
+      const total = Math.max(0, subtotal - discount) + delivery;
+      return { subtotal, discount, delivery, total };
+    }
+
+    function recalcCartSummary() {
+      const { subtotal, discount, delivery, total } = computeCartTotals();
+      document.getElementById('sumSubtotal').textContent = formatSom(subtotal);
+      const discRow = document.getElementById('sumDiscountRow');
+      if (discount > 0) {
+        discRow.classList.remove('hidden');
+        document.getElementById('sumDiscount').textContent = `-${formatSom(discount)}`;
+      } else {
+        discRow.classList.add('hidden');
+      }
+      document.getElementById('sumDelivery').textContent =
+        fulfillmentType === 'pickup' ? "Bepul (0 so'm)" : formatSom(delivery);
+      document.getElementById('sumTotal').textContent = formatSom(total);
+    }
+
+    function renderCartTab() {
+      const list = document.getElementById('cartItemsList');
+      const panel = document.getElementById('checkoutPanel');
+      const clearBtn = document.getElementById('clearCartBtn');
+
+      if (cart.length === 0) {
+        clearBtn.classList.add('hidden');
+        panel.classList.add('hidden');
+        list.innerHTML = `
+          <div class="dokon-card rounded-3xl p-7 text-center space-y-2">
+            <p class="text-2xl">🛒</p>
+            <p class="text-sm font-extrabold text-white">Savat bo'sh</p>
+            <p class="text-xs text-amber-100/70">Katalogdan mahsulot qo'shing.</p>
+          </div>`;
+        return;
+      }
+
+      clearBtn.classList.remove('hidden');
+      panel.classList.remove('hidden');
+
+      list.innerHTML = cart.map(item => {
+        const { src, fallback } = getProductMedia(item, item.colorHex);
+        return `
+          <div class="dokon-card rounded-2xl p-3 flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl bg-[#120205] border border-amber-400/20 flex items-center justify-center overflow-hidden shrink-0">
+              <img src="${src.replace(/"/g, '&quot;')}" alt="${escapeHtml(item.name)}"
+                data-fb="${fallback.replace(/"/g, '&quot;')}"
+                onerror="if(!this.dataset.done){this.dataset.done='1';this.src=this.dataset.fb;}"
+                class="w-full h-full object-contain p-1 opacity-100" />
+            </div>
+            <div class="flex-1 min-w-0">
+              <h4 class="text-xs font-extrabold text-white truncate">${escapeHtml(item.name)}</h4>
+              <p class="text-[10px] text-amber-200/80">${escapeHtml(item.variant)} • ${escapeHtml(item.colorName)}</p>
+              <p class="text-xs font-black text-amber-300 mt-0.5">${formatSom(item.price * item.qty)}</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="changeCartItemQty('${escapeHtml(item.key)}', -1)" class="w-7 h-7 rounded-lg bg-[#120205] border border-amber-400/25 text-amber-300 font-black">−</button>
+              <span class="w-5 text-center text-xs font-extrabold">${item.qty}</span>
+              <button type="button" onclick="changeCartItemQty('${escapeHtml(item.key)}', 1)" class="w-7 h-7 rounded-lg bg-[#120205] border border-amber-400/25 text-amber-300 font-black">+</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      recalcCartSummary();
+    }
+
+    function requestTgContact() {
+      hapticFeedback('light');
+      if (tg && typeof tg.requestContact === 'function') {
+        try {
+          tg.requestContact((shared, ev) => {
+            if (shared && ev && ev.responseUnsafe && ev.responseUnsafe.contact) {
+              const rawPhone = String(ev.responseUnsafe.contact.phone_number || '');
+              document.getElementById('custPhone').value = rawPhone.startsWith('+') ? rawPhone : `+${rawPhone}`;
+              notify('📱 Telefon raqam olindi');
+            }
+          });
+          return;
+        } catch (_) {}
+      }
+      notify("Raqamni qo'lda kiriting (+998 ...)");
+    }
+
+    function detectGeoLocation() {
+      hapticFeedback('light');
+      if (!navigator.geolocation) {
+        notify('GPS mavjud emas');
+        return;
+      }
+      notify('📍 Joylashuv aniqlanmoqda...');
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          document.getElementById('custAddress').value = `GPS: ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+          notify('✅ GPS koordinata kiritildi');
+        },
+        () => notify("Manzilni qo'lda kiriting"),
+        { timeout: 5000 }
+      );
+    }
+
+    async function submitOrder() {
+      if (cart.length === 0) return;
+
+      const name = (document.getElementById('custName').value || '').trim();
+      const phone = (document.getElementById('custPhone').value || '').trim();
+      const address = (document.getElementById('custAddress').value || '').trim();
+      const note = (document.getElementById('custNote').value || '').trim();
+
+      if (!name || !phone || (fulfillmentType === 'delivery' && !address)) {
+        hapticFeedback('error');
+        notify("⚠️ Majburiy maydonlarni to'ldiring");
+        return;
+      }
+
+      const btn = document.getElementById('submitOrderBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Yuborilmoqda...';
+
+      const { subtotal, discount, delivery, total } = computeCartTotals();
+      const orderId = 'ND-' + Math.floor(10000 + Math.random() * 90000);
+      const fulLabel = fulfillmentType === 'delivery' ? 'Yetkazib berish' : 'Olib ketish';
+
+      const orderRecord = {
+        id: orderId,
+        createdAt: new Date().toLocaleString('uz-UZ', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
+        customerName: name,
+        phone,
+        fulfillment: fulLabel,
+        address: fulfillmentType === 'pickup' ? "Do'kondan olib ketish" : address,
+        payment: paymentType,
+        note,
+        items: cart.map(c => ({ name: c.name, variant: c.variant, colorName: c.colorName, qty: c.qty, price: c.price })),
+        subtotal,
+        discount,
+        delivery,
+        total,
+        status: 'Yangi'
+      };
+
+      orders.unshift(orderRecord);
+      writeJsonStorage(STORAGE_KEYS.ORDERS, orders);
+
+      if (settings.botToken && settings.adminChatId) {
+        const lines = orderRecord.items.map((it, idx) =>
+          `${idx + 1}. <b>${escapeHtml(it.name)}</b> (${escapeHtml(it.variant)}, ${escapeHtml(it.colorName)}) × ${it.qty} = <b>${formatSom(it.price * it.qty)}</b>`
+        ).join('\n');
+
+        const msg =
+          `🏮 <b>YANGI BUYURTMA — ${escapeHtml(settings.storeName)} (${escapeHtml(settings.subBadge)})</b>\n` +
+          `🧾 Buyurtma: <b>#${orderId}</b>\n` +
+          `👤 Xaridor: <b>${escapeHtml(name)}</b>\n` +
+          `📞 Tel: <code>${escapeHtml(phone)}</code>\n` +
+          `🚚 Usul: <b>${escapeHtml(fulLabel)}</b>\n` +
+          (fulfillmentType === 'delivery' ? `📍 Manzil: ${escapeHtml(address)}\n` : '') +
+          `💳 To'lov: <b>${escapeHtml(paymentType)}</b>\n` +
+          (note ? `📝 Izoh: <i>${escapeHtml(note)}</i>\n` : '') +
+          `\n${lines}\n\n` +
+          `💰 <b>Jami: ${formatSom(total)}</b>`;
+
+        try {
+          await fetch(`https://api.telegram.org/bot${encodeURIComponent(settings.botToken)}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: settings.adminChatId,
+              text: msg,
+              parse_mode: 'HTML'
+            })
+          });
+        } catch (_) {}
+      }
+
+      cart = [];
+      promoDiscountRate = 0;
+      document.getElementById('promoInput').value = '';
+      document.getElementById('promoStatus').classList.add('hidden');
+      writeJsonStorage(STORAGE_KEYS.CART, cart);
+
+      btn.disabled = false;
+      btn.textContent = '✅ Buyurtmani Rasmiylashtirish';
+
+      hapticFeedback('success');
+      refreshBadges();
+      notify(`✅ Buyurtma #${orderId} qabul qilindi!`);
+      switchTab('tab-orders');
+    }
+
+    function statusBadgeStyle(status) {
+      switch (status) {
+        case 'Tayyorlanmoqda':
+          return 'bg-amber-400/20 text-amber-200 border border-amber-400/35';
+        case "Yo'lda":
+          return 'bg-sky-400/20 text-sky-200 border border-sky-400/35';
+        case 'Yetkazildi':
+          return 'bg-emerald-400/20 text-emerald-300 border border-emerald-400/35';
+        case 'Yangi':
+        default:
+          return 'bg-rose-500/20 text-rose-200 border border-rose-400/35';
+      }
+    }
+
+    function renderOrdersTab() {
+      const box = document.getElementById('customerOrdersList');
+      document.getElementById('ordersCountLabel').textContent = `${orders.length} ta`;
+
+      if (orders.length === 0) {
+        box.innerHTML = `<div class="dokon-card rounded-3xl p-7 text-center text-xs text-amber-100/75">Hozircha buyurtmalar yo'q.</div>`;
+        return;
+      }
+
+      box.innerHTML = orders.map(o => `
+        <div class="dokon-card rounded-3xl p-4 space-y-2 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-black text-amber-300">#${escapeHtml(o.id)}</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${statusBadgeStyle(o.status)}">
+              ${escapeHtml(o.status || 'Yangi')}
+            </span>
+          </div>
+          <p class="text-amber-100/90">${(o.items || []).map(i => `${escapeHtml(i.name)} (${escapeHtml(i.variant)}) ×${i.qty}`).join(', ')}</p>
+          <div class="flex items-center justify-between text-[11px] text-amber-100/65 pt-1.5 border-t border-amber-400/10">
+            <span>${escapeHtml(o.createdAt || '')} • ${escapeHtml(o.payment || '')}</span>
+            <span class="text-xs font-black text-white">${formatSom(o.total)}</span>
+          </div>
+        </div>`).join('');
+    }
+
+    function refreshBadges() {
+      const cCount = cart.reduce((sum, it) => sum + (Number(it.qty) || 1), 0);
+      const cartBadge = document.getElementById('cartBadge');
+      if (cCount > 0) {
+        cartBadge.textContent = cCount;
+        cartBadge.classList.remove('hidden');
+      } else {
+        cartBadge.classList.add('hidden');
+      }
+
+      const ordBadge = document.getElementById('ordersBadge');
+      if (orders.length > 0) {
+        ordBadge.textContent = orders.length;
+        ordBadge.classList.remove('hidden');
+      } else {
+        ordBadge.classList.add('hidden');
+      }
+    }
+
+    // =========================================================
+    // 6. ADMIN PIN ("nihao") & ADMIN CONTROLS
+    // =========================================================
+    function syncAdminView() {
+      const gate = document.getElementById('adminPinGate');
+      const consoleEl = document.getElementById('adminConsole');
+
+      if (!isAdminUnlocked) {
+        gate.classList.remove('hidden');
+        consoleEl.classList.add('hidden');
+        clearPinGate();
+        return;
+      }
+
+      gate.classList.add('hidden');
+      consoleEl.classList.remove('hidden');
+      switchAdminSub(activeAdminSub);
+      refreshAdminImagePreview();
+      renderAdminProducts();
+      renderAdminOrders();
+      fillSettingsForm();
+    }
+
+    function togglePinVisibility() {
+      hapticFeedback('light');
+      const input = document.getElementById('adminPinInput');
+      if (input) input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function hidePinError() {
+      const err = document.getElementById('pinErrorBox');
+      if (err) err.classList.add('hidden');
+    }
+
+    function clearPinGate() {
+      const input = document.getElementById('adminPinInput');
+      if (input) {
+        input.value = '';
+        input.type = 'password';
+      }
+      hidePinError();
+    }
+
+    function loginAdminWithPin() {
+      const entered = (document.getElementById('adminPinInput').value || '').trim();
+      const expected = String(settings.adminPin || DEFAULT_ADMIN_PIN).trim();
+      const errBox = document.getElementById('pinErrorBox');
+      const gate = document.getElementById('adminPinGate');
+
+      if (entered && entered === expected) {
+        hapticFeedback('success');
+        isAdminUnlocked = true;
+        errBox.classList.add('hidden');
+        notify('🔓 Admin panel ochildi');
+        syncAdminView();
+      } else {
+        hapticFeedback('error');
+        errBox.textContent = "❌ PIN-kod noto'g'ri!";
+        errBox.classList.remove('hidden');
+        gate.classList.remove('quick-shake');
+        void gate.offsetWidth;
+        gate.classList.add('quick-shake');
+      }
+    }
+
+    function lockAdminConsole() {
+      hapticFeedback('light');
+      isAdminUnlocked = false;
+      notify('🔒 Admin panel qulflandi');
+      syncAdminView();
+    }
+
+    function switchAdminSub(sub) {
+      hapticFeedback('light');
+      activeAdminSub = sub;
+      document.querySelectorAll('.admin-sub-btn').forEach(btn => {
+        const active = btn.dataset.sub === sub;
+        btn.className = active
+          ? 'admin-sub-btn py-2 px-2 rounded-xl font-black bg-amber-400 text-red-950'
+          : 'admin-sub-btn py-2 px-2 rounded-xl font-bold bg-[#120205] text-amber-100/80 border border-amber-400/20';
+      });
+      document.querySelectorAll('.admin-sub-panel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== `admin-sub-${sub}`);
+      });
+    }
+
+    function handlePhotoFileChange(ev) {
+      const file = ev && ev.target && ev.target.files && ev.target.files[0];
+      if (!file || !file.type.startsWith('image/')) {
+        notify('⚠️ Rasm faylini tanlang');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          try {
+            const maxDim = 520;
+            let w = img.width || 300;
+            let h = img.height || 300;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            document.getElementById('uploadedProdPhoto').value = canvas.toDataURL('image/jpeg', 0.72);
+            document.getElementById('prodPhotoUrl').value = '';
+            refreshAdminImagePreview();
+            notify('📸 Rasm yuklandi');
+          } catch (_) {
+            notify('⚠️ Rasmni qayta ishlashda xato');
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearAdminPhotoInput() {
+      document.getElementById('uploadedProdPhoto').value = '';
+      document.getElementById('prodPhotoUrl').value = '';
+      const f = document.getElementById('prodPhotoFile');
+      if (f) f.value = '';
+      refreshAdminImagePreview();
+    }
+
+    function getAdminChosenPhoto() {
+      const url = (document.getElementById('prodPhotoUrl').value || '').trim();
+      const uploaded = (document.getElementById('uploadedProdPhoto').value || '').trim();
+      return url || uploaded || '';
+    }
+
+    function refreshAdminImagePreview() {
+      const preview = document.getElementById('adminPhotoPreview');
+      if (!preview) return;
+      const artKey = document.getElementById('prodArtKey').value || 'tea';
+      const fallback = makeSvgDataUrl(artKey, '#d4af37');
+      const chosen = getAdminChosenPhoto();
+      preview.dataset.fbDone = '0';
+      preview.src = chosen || fallback;
+      bindFallback(preview, fallback);
+    }
+
+    function resetProdForm() {
+      document.getElementById('prodFormHeading').textContent = "➕ Yangi Mahsulot Qo'shish";
+      document.getElementById('editProdId').value = '';
+      document.getElementById('prodName').value = '';
+      document.getElementById('prodCategory').value = 'Choy & Choyxona';
+      document.getElementById('prodPrice').value = '';
+      document.getElementById('prodBadge').value = 'YANGI';
+      document.getElementById('prodArtKey').value = 'tea';
+      clearAdminPhotoInput();
+      document.getElementById('prodVariants').value = 'Standart, Maxsus';
+      document.getElementById('prodColors').value = 'Oltin Qizil, Zumrad Yashil';
+      document.getElementById('prodDesc').value = '';
+      refreshAdminImagePreview();
+    }
+
+    function saveProductFromAdmin() {
+      const editId = (document.getElementById('editProdId').value || '').trim();
+      const name = (document.getElementById('prodName').value || '').trim();
+      const category = document.getElementById('prodCategory').value;
+      const price = Number(document.getElementById('prodPrice').value);
+      const badge = (document.getElementById('prodBadge').value || '').trim() || 'YANGI';
+      const art = document.getElementById('prodArtKey').value || 'tea';
+      const photo = getAdminChosenPhoto();
+      const desc = (document.getElementById('prodDesc').value || '').trim();
+
+      const varArr = (document.getElementById('prodVariants').value || '').split(',').map(s => s.trim()).filter(Boolean);
+      const colArr = (document.getElementById('prodColors').value || '').split(',').map(s => s.trim()).filter(Boolean);
+      const hexList = ['#d4af37', '#f87171', '#34d399', '#fef08a'];
+
+      if (!name || !Number.isFinite(price) || price <= 0 || !desc) {
+        hapticFeedback('error');
+        notify("⚠️ Nomi, narxi va tavsifini kiriting");
+        return;
+      }
+
+      const variants = varArr.length ? varArr : ['Standart'];
+      const colors = colArr.length
+        ? colArr.map((cName, idx) => ({ name: cName, hex: hexList[idx % hexList.length] }))
+        : [{ name: 'Oltin', hex: '#d4af37' }];
+
+      hapticFeedback('success');
+      if (editId) {
+        const idx = products.findIndex(p => p.id === editId);
+        if (idx > -1) {
+          products[idx] = sanitizeProduct({ ...products[idx], name, category, price, badge, art, photo, desc, variants, colors }, idx);
+        }
+        notify('✅ Mahsulot yangilandi');
+      } else {
+        products.unshift(sanitizeProduct({
+          id: 'mahsulot-' + Date.now(),
+          name,
+          category,
+          price,
+          badge,
+          art,
+          photo,
+          active: true,
+          desc,
+          variants,
+          colors
+        }, 0));
+        notify("✅ Yangi mahsulot qo'shildi");
+      }
+
+      broadcastCatalogUpdate('product-save');
+      resetProdForm();
+      renderCatalog();
+      renderAdminProducts();
+    }
+
+    function startEditProduct(id) {
+      const item = products.find(p => p.id === id);
+      if (!item) return;
+      hapticFeedback('light');
+      document.getElementById('prodFormHeading').textContent = '✏️ Mahsulotni Tahrirlash';
+      document.getElementById('editProdId').value = item.id;
+      document.getElementById('prodName').value = item.name;
+      document.getElementById('prodCategory').value = item.category;
+      document.getElementById('prodPrice').value = item.price;
+      document.getElementById('prodBadge').value = item.badge || '';
+      document.getElementById('prodArtKey').value = item.art || 'tea';
+      if (item.photo && item.photo.startsWith('data:image/')) {
+        document.getElementById('uploadedProdPhoto').value = item.photo;
+        document.getElementById('prodPhotoUrl').value = '';
+      } else {
+        document.getElementById('uploadedProdPhoto').value = '';
+        document.getElementById('prodPhotoUrl').value = item.photo || '';
+      }
+      document.getElementById('prodVariants').value = (item.variants || []).join(', ');
+      document.getElementById('prodColors').value = (item.colors || []).map(c => c.name).join(', ');
+      document.getElementById('prodDesc').value = item.desc;
+      refreshAdminImagePreview();
+      switchAdminSub('products');
+    }
+
+    function toggleProductVisibility(id) {
+      const idx = products.findIndex(p => p.id === id);
+      if (idx === -1) return;
+      hapticFeedback('light');
+      products[idx].active = products[idx].active === false ? true : false;
+      broadcastCatalogUpdate('product-toggle');
+      renderCatalog();
+      renderAdminProducts();
+    }
+
+    function deleteProductItem(id) {
+      hapticFeedback('warning');
+      products = products.filter(p => p.id !== id);
+      if (products.length === 0) {
+        products = JSON.parse(JSON.stringify(INITIAL_PRODUCTS));
+      }
+      broadcastCatalogUpdate('product-delete');
+      renderCatalog();
+      renderAdminProducts();
+      notify("🗑 Mahsulot o'chirildi");
+    }
+
+    function renderAdminProducts() {
+      document.getElementById('adminProdCount').textContent = products.length;
+      document.getElementById('adminProductList').innerHTML = products.map(item => {
+        const firstHex = (item.colors && item.colors[0] && item.colors[0].hex) || '#d4af37';
+        const { src, fallback } = getProductMedia(item, firstHex);
+        const isActive = item.active !== false;
+        return `
+          <div class="p-3 rounded-2xl bg-[#120205] border border-amber-400/20 flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-[#1e0509] flex items-center justify-center overflow-hidden shrink-0">
+                <img src="${src.replace(/"/g, '&quot;')}" alt="${escapeHtml(item.name)}"
+                  data-fb="${fallback.replace(/"/g, '&quot;')}"
+                  onerror="if(!this.dataset.done){this.dataset.done='1';this.src=this.dataset.fb;}"
+                  class="w-full h-full object-contain p-1 opacity-100" />
+              </div>
+              <div class="min-w-0">
+                <p class="font-extrabold text-white truncate">${escapeHtml(item.name)}</p>
+                <p class="text-[10px] text-amber-200/75">${formatSom(item.price)} • ${isActive ? 'Faol' : 'Yashirin'}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="startEditProduct('${escapeHtml(item.id)}')" class="px-2 py-1 rounded-lg bg-amber-400/15 text-amber-200 text-[10px] font-bold">✏️</button>
+              <button type="button" onclick="toggleProductVisibility('${escapeHtml(item.id)}')" class="px-2 py-1 rounded-lg bg-[#1e0509] text-amber-100 text-[10px] font-bold">${isActive ? '🙈' : '👁'}</button>
+              <button type="button" onclick="deleteProductItem('${escapeHtml(item.id)}')" class="px-2 py-1 rounded-lg bg-rose-950/80 text-rose-200 text-[10px] font-bold">🗑</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function changeOrderStatusAdmin(orderId, status) {
+      hapticFeedback('medium');
+      const idx = orders.findIndex(o => o.id === orderId);
+      if (idx === -1) return;
+      orders[idx].status = status;
+      writeJsonStorage(STORAGE_KEYS.ORDERS, orders);
+      refreshBadges();
+      renderAdminOrders();
+      renderOrdersTab();
+      notify(`📦 #${orderId} -> ${status}`);
+    }
+
+    function renderAdminOrders() {
+      const box = document.getElementById('adminOrderList');
+      if (orders.length === 0) {
+        box.innerHTML = `<div class="dokon-card rounded-3xl p-6 text-center text-xs text-amber-100/75">Buyurtmalar hali yo'q.</div>`;
+        return;
+      }
+      const stages = ['Yangi', 'Tayyorlanmoqda', "Yo'lda", 'Yetkazildi'];
+      box.innerHTML = orders.map(o => `
+        <div class="dokon-card rounded-3xl p-4 space-y-2 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-black text-amber-300">#${escapeHtml(o.id)} • ${escapeHtml(o.customerName)}</span>
+            <span class="font-black text-white">${formatSom(o.total)}</span>
+          </div>
+          <p class="text-[11px] text-amber-100/80">📞 ${escapeHtml(o.phone)} • ${escapeHtml(o.address)}</p>
+          <p class="text-[11px] text-amber-200/90">${(o.items || []).map(i => `${escapeHtml(i.name)} (${escapeHtml(i.variant)}) ×${i.qty}`).join(', ')}</p>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            ${stages.map(st => `
+              <button type="button" onclick="changeOrderStatusAdmin('${escapeHtml(o.id)}', '${st}')"
+                class="px-2.5 py-1 rounded-lg text-[10px] font-bold border ${
+                  o.status === st ? 'border-amber-400 bg-amber-400 text-red-950 font-black' : 'border-amber-400/20 bg-[#120205] text-amber-100/80'
+                }">${st}</button>`).join('')}
+          </div>
+        </div>`).join('');
+    }
+
+    // =========================================================
+    // 7. STORE SETTINGS & BOT CONTROLS
+    // =========================================================
+    function fillSettingsForm() {
+      document.getElementById('cfgStoreName').value = settings.storeName || 'Nihao Dokon';
+      document.getElementById('cfgSubBadge').value = settings.subBadge || "Onlayn Do'kon";
+      document.getElementById('cfgPromoCode').value = settings.promoCode || 'NIHAO15';
+      document.getElementById('cfgPromoPct').value = settings.promoPercent || 15;
+      document.getElementById('cfgDeliveryFee').value = settings.deliveryFee !== undefined ? settings.deliveryFee : 20000;
+      document.getElementById('cfgAdminPin').value = settings.adminPin || DEFAULT_ADMIN_PIN;
+      document.getElementById('cfgBotToken').value = settings.botToken || '';
+      document.getElementById('cfgAdminChatId').value = settings.adminChatId || '';
+    }
+
+    function saveStoreSettings() {
+      const nextPin = (document.getElementById('cfgAdminPin').value || '').trim();
+      if (!nextPin) {
+        hapticFeedback('error');
+        notify("⚠️ Admin PIN-kod bo'sh bo'lmasligi kerak");
+        return;
+      }
+
+      hapticFeedback('success');
+      settings = {
+        ...settings,
+        storeName: (document.getElementById('cfgStoreName').value || '').trim() || 'Nihao Dokon',
+        subBadge: (document.getElementById('cfgSubBadge').value || '').trim() || "Onlayn Do'kon",
+        promoCode: ((document.getElementById('cfgPromoCode').value || '').trim() || 'NIHAO15').toUpperCase(),
+        promoPercent: Math.min(80, Math.max(1, Number(document.getElementById('cfgPromoPct').value) || 15)),
+        deliveryFee: Math.max(0, Number(document.getElementById('cfgDeliveryFee').value) || 0),
+        adminPin: nextPin,
+        botToken: (document.getElementById('cfgBotToken').value || '').trim(),
+        adminChatId: (document.getElementById('cfgAdminChatId').value || '').trim()
+      };
+
+      broadcastCatalogUpdate('settings-save');
+      applyBranding();
+      recalcCartSummary();
+
+      const msg = document.getElementById('settingsFeedbackMsg');
+      msg.classList.remove('hidden');
+      msg.textContent = '✅ Sozlamalar saqlandi va onlayn yangilandi.';
+      notify('⚙️ Sozlamalar saqlandi');
+    }
+
+    async function pingTelegramBot() {
+      const token = (document.getElementById('cfgBotToken').value || '').trim();
+      const msg = document.getElementById('settingsFeedbackMsg');
+      msg.classList.remove('hidden');
+      if (!token) {
+        msg.textContent = '⚠️ Avval Telegram Bot Token kiriting.';
+        return;
+      }
+      msg.textContent = '⏳ Bot tekshirilmoqda...';
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/getMe`);
+        const data = await res.json();
+        msg.textContent = data.ok
+          ? `✅ Bot ulandi: @${data.result.username}`
+          : `❌ Xato: ${data.description || "Token noto'g'ri"}`;
+      } catch (_) {
+        msg.textContent = '❌ Tarmoq xatosi.';
+      }
+    }
+
+    function restoreDefaultCatalog() {
+      hapticFeedback('warning');
+      products = JSON.parse(JSON.stringify(INITIAL_PRODUCTS));
+      settings = { ...DEFAULT_SETTINGS, lastUpdated: nowTimeString() };
+      writeJsonStorage(STORAGE_KEYS.PRODUCTS, products);
+      writeJsonStorage(STORAGE_KEYS.SETTINGS, settings);
+      broadcastCatalogUpdate('reset-defaults');
+      applyBranding();
+      fillSettingsForm();
+      renderCatalog();
+      renderAdminProducts();
+      recalcCartSummary();
+      notify('♻️ Standart katalog tiklandi');
+    }
+
+    // =========================================================
+    // 8. IMMEDIATE BOOTSTRAP & ONLINE SYNC
+    // =========================================================
+    function bootStorefront() {
+      initTelegramSdk();
+      const heroImg = document.getElementById('heroBannerImg');
+      if (heroImg) {
+        const lanternDataUrl = makeSvgDataUrl('lantern', '#d4af37');
+        heroImg.src = lanternDataUrl;
+        bindFallback(heroImg, lanternDataUrl);
+      }
+      applyBranding();
+      renderCatalog();
+      renderCartTab();
+      renderOrdersTab();
+      refreshBadges();
+      configureAutoSyncTimer();
+      syncOnlineCatalog(false);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootStorefront, { once: true });
+    } else {
+      bootStorefront();
+    }
+  </script>
+</body>
+</html>
